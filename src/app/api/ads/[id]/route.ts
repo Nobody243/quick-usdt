@@ -4,9 +4,15 @@ import { createClient } from '@/lib/supabase/server'
 
 const UpdateAdSchema = z.object({
   title: z.string().min(3).optional(),
-  description: z.string().min(10).optional(),
+  description: z.string().optional(),
+  type: z.enum(['buy', 'sell']).optional(),
   price: z.number().positive().optional(),
   amount: z.number().positive().optional(),
+  usdt_amount: z.number().positive().optional(),
+  price_usd: z.number().positive().optional(),
+  min_order: z.number().positive().optional(),
+  max_order: z.number().positive().optional(),
+  payment_methods: z.array(z.string()).optional(),
   status: z.enum(['active', 'inactive']).optional(),
 })
 
@@ -14,7 +20,27 @@ export async function GET(req: Request, { params }: any) {
   try {
     const supabase = await createClient()
     const { id } = params
-    const { data, error } = await supabase.from('ads').select('*, seller:users!inner(id,email,full_name)').eq('id', id).single()
+    
+    // Fetch ad with seller profile
+    const { data, error } = await supabase
+      .from('ads')
+      .select(`
+        *,
+        seller:user_profiles!ads_seller_id_fkey (
+          id,
+          full_name,
+          avatar_url,
+          rating,
+          total_trades,
+          successful_trades,
+          verified,
+          trading_since
+        )
+      `)
+      .eq('id', id)
+      .eq('status', 'active')
+      .single()
+      
     if (error) return NextResponse.json({ success: false, error: error.message }, { status: 404 })
     return NextResponse.json({ success: true, data })
   } catch (err) {

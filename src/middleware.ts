@@ -61,7 +61,7 @@ export async function middleware(req: NextRequest) {
   } = await supabase.auth.getSession()
 
   // Protected routes that require authentication
-  const protectedRoutes = ['/ads', '/marketplace', '/create-ad', '/profile', '/dashboard']
+  const protectedRoutes = ['/create-ad', '/profile', '/dashboard']
   const isProtectedRoute = protectedRoutes.some(route => req.nextUrl.pathname.startsWith(route))
 
   // If accessing a protected route without authentication

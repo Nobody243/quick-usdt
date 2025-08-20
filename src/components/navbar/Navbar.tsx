@@ -20,14 +20,12 @@ import {
   BarChart3,
   Plus,
   TrendingUp,
-  LogIn,
-  ChevronDown
+  LogIn
 } from 'lucide-react';
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [showNavDropdown, setShowNavDropdown] = useState(false);
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -37,20 +35,12 @@ export function Navbar() {
       setScrolled(window.scrollY > 20)
     }
     
-    const handleClickOutside = (event: MouseEvent) => {
-      if (showNavDropdown && !(event.target as Element).closest('.nav-dropdown')) {
-        setShowNavDropdown(false);
-      }
-    }
-    
     window.addEventListener('scroll', handleScroll)
-    document.addEventListener('mousedown', handleClickOutside)
     
     return () => {
       window.removeEventListener('scroll', handleScroll)
-      document.removeEventListener('mousedown', handleClickOutside)
     }
-  }, [showNavDropdown])
+  }, [])
 
   const handleSignOut = async () => {
     try {
@@ -67,14 +57,8 @@ export function Navbar() {
     { href: '/contact', label: 'Contact Us', icon: MessageCircle }
   ];
 
-  const navMenuItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: BarChart3 },
-    { href: '/about', label: 'About Us', icon: Users },
-    { href: '/contact', label: 'Contact Us', icon: MessageCircle }
-  ];
-
   const authenticatedNavItems = [
-    { href: '/ads', label: 'Marketplace', icon: TrendingUp },
+    { href: '/marketplace', label: 'Marketplace', icon: TrendingUp },
     { href: '/create-ad', label: 'Create Ad', icon: Plus }
   ];
 
@@ -87,21 +71,21 @@ export function Navbar() {
         className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60"
       >
         <Container>
-          <div className="flex h-16 items-center justify-between">
+          <div className="flex items-center justify-between h-16">
             <Link href="/" className="flex items-center space-x-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary shadow-lg">
-                <TrendingUp className="h-6 w-6 text-primary-foreground" />
+              <div className="flex items-center justify-center w-10 h-10 rounded-lg shadow-lg bg-primary">
+                <TrendingUp className="w-6 h-6 text-primary-foreground" />
               </div>
               <div className="flex flex-col">
                 <span className="text-xl font-bold text-primary">
                   USDT Market
                 </span>
-                <span className="text-xs text-muted-foreground -mt-1">
+                <span className="-mt-1 text-xs text-muted-foreground">
                   Trusted Trading
                 </span>
               </div>
             </Link>
-            <div className="h-8 w-8 animate-pulse bg-muted rounded-full" />
+            <div className="w-8 h-8 rounded-full animate-pulse bg-muted" />
           </div>
         </Container>
       </motion.header>
@@ -121,7 +105,7 @@ export function Navbar() {
       )}
     >
       <Container>
-        <nav className="flex h-16 items-center justify-between">
+        <nav className="flex items-center justify-between h-16">
           {/* Logo */}
           <div className="flex items-center">
             <motion.div
@@ -132,14 +116,14 @@ export function Navbar() {
               whileTap={{ scale: 0.95 }}
             >
               <Link href="/" className="flex items-center space-x-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary shadow-lg">
-                  <TrendingUp className="h-6 w-6 text-primary-foreground" />
+                <div className="flex items-center justify-center w-10 h-10 rounded-lg shadow-lg bg-primary">
+                  <TrendingUp className="w-6 h-6 text-primary-foreground" />
                 </div>
                 <div className="flex flex-col">
                   <span className="text-xl font-bold text-primary">
                     USDT Market
                   </span>
-                  <span className="text-xs text-muted-foreground -mt-1">
+                  <span className="-mt-1 text-xs text-muted-foreground">
                     Professional Trading
                   </span>
                 </div>
@@ -148,7 +132,7 @@ export function Navbar() {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8">
+          <div className="items-center hidden space-x-8 md:flex">
             {!user ? (
               // Show direct links when not signed in
               <>
@@ -170,7 +154,7 @@ export function Navbar() {
                             : 'text-muted-foreground hover:text-primary'
                         )}
                       >
-                        <IconComponent className="h-4 w-4 group-hover:scale-110 transition-transform" />
+                        <IconComponent className="w-4 h-4 transition-transform group-hover:scale-110" />
                         <span>{item.label}</span>
                       </Link>
                     </motion.div>
@@ -178,7 +162,7 @@ export function Navbar() {
                 })}
               </>
             ) : (
-              // Show marketplace items and menu when signed in
+              // Show marketplace items when signed in
               <>
                 {/* Direct Marketplace Links */}
                 {authenticatedNavItems.map((item, index) => {
@@ -199,65 +183,32 @@ export function Navbar() {
                             : 'text-muted-foreground hover:text-primary'
                         )}
                       >
-                        <IconComponent className="h-4 w-4 group-hover:scale-110 transition-transform" />
+                        <IconComponent className="w-4 h-4 transition-transform group-hover:scale-110" />
                         <span>{item.label}</span>
                       </Link>
                     </motion.div>
                   )
                 })}
 
-                {/* Menu Dropdown for other items */}
-                <div className="relative nav-dropdown">
-                  <motion.button
-                    initial={{ opacity: 0, y: -20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.5, duration: 0.5 }}
-                    onClick={() => setShowNavDropdown(!showNavDropdown)}
-                    className="flex items-center space-x-2 text-sm font-medium transition-all duration-200 hover:text-primary hover:scale-105 relative group"
-                  >
-                    <span>Menu</span>
-                    <motion.div
-                      animate={{ rotate: showNavDropdown ? 180 : 0 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <ChevronDown className="h-4 w-4" />
-                    </motion.div>
-                  </motion.button>
-
-                  <AnimatePresence>
-                    {showNavDropdown && (
-                      <motion.div
-                        initial={{ opacity: 0, y: -10, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                        transition={{ duration: 0.2 }}
-                        className="absolute top-full left-0 mt-2 w-48 bg-card/95 backdrop-blur-md border border-border/40 rounded-lg shadow-lg z-50"
-                      >
-                        <div className="py-2">
-                          {navMenuItems.map((item, index) => {
-                            const IconComponent = item.icon;
-                            return (
-                              <Link
-                                key={item.href}
-                                href={item.href}
-                                onClick={() => setShowNavDropdown(false)}
-                                className={cn(
-                                  'flex items-center space-x-3 px-4 py-3 text-sm font-medium transition-all duration-200 hover:bg-accent/50 hover:text-primary',
-                                  pathname === item.href
-                                    ? 'text-primary bg-accent/30'
-                                    : 'text-muted-foreground'
-                                )}
-                              >
-                                <IconComponent className="h-4 w-4" />
-                                <span>{item.label}</span>
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      </motion.div>
+                {/* Dashboard Link */}
+                <motion.div
+                  initial={{ opacity: 0, y: -20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.5, duration: 0.5 }}
+                >
+                  <Link
+                    href="/dashboard"
+                    className={cn(
+                      'link-animated flex items-center space-x-2 text-sm font-medium transition-all duration-200 hover:scale-105',
+                      pathname === '/dashboard'
+                        ? 'text-primary'
+                        : 'text-muted-foreground hover:text-primary'
                     )}
-                  </AnimatePresence>
-                </div>
+                  >
+                    <BarChart3 className="w-4 h-4 transition-transform group-hover:scale-110" />
+                    <span>Dashboard</span>
+                  </Link>
+                </motion.div>
               </>
             )}
           </div>
@@ -272,7 +223,7 @@ export function Navbar() {
               <ThemeToggle />
             </motion.div>
             
-            <div className="hidden sm:flex items-center space-x-3">
+            <div className="items-center hidden space-x-3 sm:flex">
               {user ? (
                 <UserMenu user={user} onSignOut={handleSignOut} />
               ) : (
@@ -283,9 +234,9 @@ export function Navbar() {
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                 >
-                  <Button size="sm" asChild className="btn-primary shadow-lg hover:shadow-xl">
+                  <Button size="sm" asChild className="shadow-lg btn-primary hover:shadow-xl">
                     <Link href="/auth/sign-in" className="flex items-center space-x-2">
-                      <LogIn className="h-4 w-4" />
+                      <LogIn className="w-4 h-4" />
                       <span>Sign In</span>
                     </Link>
                   </Button>
@@ -314,7 +265,7 @@ export function Navbar() {
                       exit={{ rotate: 90, opacity: 0 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <X className="h-5 w-5" />
+                      <X className="w-5 h-5" />
                     </motion.div>
                   ) : (
                     <motion.div
@@ -324,7 +275,7 @@ export function Navbar() {
                       exit={{ rotate: -90, opacity: 0 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <Menu className="h-5 w-5" />
+                      <Menu className="w-5 h-5" />
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -341,9 +292,9 @@ export function Navbar() {
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.3, ease: "easeInOut" }}
-              className="md:hidden border-t border-border/40 bg-background/95 backdrop-blur overflow-hidden"
+              className="overflow-hidden border-t md:hidden border-border/40 bg-background/95 backdrop-blur"
             >
-              <div className="space-y-1 py-4">
+              <div className="py-4 space-y-1">
                 {!user ? (
                   // Public navigation for non-signed in users
                   <>
@@ -366,7 +317,7 @@ export function Navbar() {
                             )}
                             onClick={() => setIsOpen(false)}
                           >
-                            <IconComponent className="h-5 w-5" />
+                            <IconComponent className="w-5 h-5" />
                             <span>{item.label}</span>
                           </Link>
                         </motion.div>
@@ -396,46 +347,82 @@ export function Navbar() {
                             )}
                             onClick={() => setIsOpen(false)}
                           >
-                            <IconComponent className="h-5 w-5" />
+                            <IconComponent className="w-5 h-5" />
                             <span>{item.label}</span>
                           </Link>
                         </motion.div>
                       )
                     })}
 
-                    {/* Menu Items */}
-                    {navMenuItems.map((item, index) => {
-                      const IconComponent = item.icon
-                      return (
-                        <motion.div
-                          key={item.href}
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: (authenticatedNavItems.length + index) * 0.1, duration: 0.3 }}
-                        >
-                          <Link
-                            href={item.href}
-                            className={cn(
-                              'flex items-center space-x-3 px-3 py-2 rounded-md text-base font-medium transition-all duration-200 hover:text-primary hover:bg-muted',
-                              pathname === item.href
-                                ? 'text-primary bg-muted'
-                                : 'text-muted-foreground'
-                            )}
-                            onClick={() => setIsOpen(false)}
-                          >
-                            <IconComponent className="h-5 w-5" />
-                            <span>{item.label}</span>
-                          </Link>
-                        </motion.div>
-                      )
-                    })}
+                    {/* Dashboard Link */}
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: authenticatedNavItems.length * 0.1, duration: 0.3 }}
+                    >
+                      <Link
+                        href="/dashboard"
+                        className={cn(
+                          'flex items-center space-x-3 px-3 py-2 rounded-md text-base font-medium transition-all duration-200 hover:text-primary hover:bg-muted',
+                          pathname === '/dashboard'
+                            ? 'text-primary bg-muted'
+                            : 'text-muted-foreground'
+                        )}
+                        onClick={() => setIsOpen(false)}
+                      >
+                        <BarChart3 className="w-5 h-5" />
+                        <span>Dashboard</span>
+                      </Link>
+                    </motion.div>
+
+                    {/* About Us Link */}
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: (authenticatedNavItems.length + 1) * 0.1, duration: 0.3 }}
+                    >
+                      <Link
+                        href="/about"
+                        className={cn(
+                          'flex items-center space-x-3 px-3 py-2 rounded-md text-base font-medium transition-all duration-200 hover:text-primary hover:bg-muted',
+                          pathname === '/about'
+                            ? 'text-primary bg-muted'
+                            : 'text-muted-foreground'
+                        )}
+                        onClick={() => setIsOpen(false)}
+                      >
+                        <Users className="w-5 h-5" />
+                        <span>About Us</span>
+                      </Link>
+                    </motion.div>
+
+                    {/* Contact Us Link */}
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: (authenticatedNavItems.length + 2) * 0.1, duration: 0.3 }}
+                    >
+                      <Link
+                        href="/contact"
+                        className={cn(
+                          'flex items-center space-x-3 px-3 py-2 rounded-md text-base font-medium transition-all duration-200 hover:text-primary hover:bg-muted',
+                          pathname === '/contact'
+                            ? 'text-primary bg-muted'
+                            : 'text-muted-foreground'
+                        )}
+                        onClick={() => setIsOpen(false)}
+                      >
+                        <MessageCircle className="w-5 h-5" />
+                        <span>Contact Us</span>
+                      </Link>
+                    </motion.div>
                   </>
                 )}
                 
                 {user ? (
-                  <div className="pt-2 border-t space-y-2">
-                    <div className="flex items-center space-x-3 px-4 py-2 text-sm">
-                      <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+                  <div className="pt-2 space-y-2 border-t">
+                    <div className="flex items-center px-4 py-2 space-x-3 text-sm">
+                      <div className="flex items-center justify-center flex-shrink-0 w-8 h-8 rounded-full bg-primary/20">
                         <span className="text-xs font-semibold text-primary">
                           {user.email?.[0]?.toUpperCase()}
                         </span>
@@ -447,7 +434,7 @@ export function Navbar() {
                         setIsOpen(false);
                         handleSignOut();
                       }}
-                      className="w-full flex items-center space-x-3 text-sm py-3 px-4 rounded-md hover:bg-accent/50 transition-colors text-destructive text-left"
+                      className="flex items-center w-full px-4 py-3 space-x-3 text-sm text-left transition-colors rounded-md hover:bg-accent/50 text-destructive"
                     >
                       <span>Sign Out</span>
                     </button>
@@ -457,11 +444,11 @@ export function Navbar() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4, duration: 0.3 }}
-                    className="flex flex-col space-y-2 pt-4 border-t border-border/40"
+                    className="flex flex-col pt-4 space-y-2 border-t border-border/40"
                   >
                     <Button size="sm" asChild className="btn-primary">
-                      <Link href="/auth/sign-in" className="flex items-center space-x-2 justify-start" onClick={() => setIsOpen(false)}>
-                        <LogIn className="h-4 w-4" />
+                      <Link href="/auth/sign-in" className="flex items-center justify-start space-x-2" onClick={() => setIsOpen(false)}>
+                        <LogIn className="w-4 h-4" />
                         <span>Sign In</span>
                       </Link>
                     </Button>

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { useRedirectIfAuthenticated } from '@/lib/auth/routeGuard';
-import { supabase } from '@/lib/supabase/client';
 import { toast } from 'sonner';
 import { 
   Eye, 
@@ -57,7 +56,7 @@ export default function SignUpPage() {
   const [success, setSuccess] = useState(false);
 
 
-  const { register, handleSubmit, formState: { errors }, watch } = useForm<SignUpForm>({
+  const { register, handleSubmit, formState: { errors }, watch, control } = useForm<SignUpForm>({
     resolver: zodResolver(signUpSchema),
     defaultValues: { 
       firstName: '', 
@@ -72,36 +71,49 @@ export default function SignUpPage() {
   const agreeToTerms = watch('agreeToTerms');
 
   const onSubmit = async (data: SignUpForm) => {
+    console.log('Form submitted with data:', data);
     setIsLoading(true);
     
     try {
-      const response = await fetch('/api/auth/sign-up', {
+      const requestBody = {
+        email: data.email,
+        password: data.password,
+        firstName: data.firstName,
+        lastName: data.lastName,
+      };
+      console.log('Sending request to API with body:', requestBody);
+
+      const response = await fetch('/api/debug-signup', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          email: data.email,
-          password: data.password,
-          firstName: data.firstName,
-          lastName: data.lastName,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
+      console.log('Response status:', response.status);
+      console.log('Response ok:', response.ok);
+
       const result = await response.json();
+      console.log('Response result:', result);
 
       if (!response.ok) {
+        console.error('Sign up failed:', result.error);
         toast.error(result.error || 'Sign up failed');
         return;
       }
 
       if (result.success) {
+        console.log('Sign up successful!');
         setSuccess(true);
         toast.success('🎉 Account created successfully! Welcome to Quick USDT!');
+      } else {
+        console.error('Unexpected response format:', result);
+        toast.error('Unexpected error occurred');
       }
     } catch (error) {
+      console.error('Network or other error:', error);
       toast.error('❌ An unexpected error occurred');
-      console.error('Sign up error:', error);
     } finally {
       setIsLoading(false);
     }
@@ -109,7 +121,7 @@ export default function SignUpPage() {
 
   if (success) {
     return (
-      <div className="min-h-screen page-gradient flex items-center justify-center p-4">
+      <div className="flex items-center justify-center min-h-screen p-4 page-gradient">
         <div className="w-full max-w-md">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
@@ -122,12 +134,12 @@ export default function SignUpPage() {
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ delay: 0.2, type: "spring" }}
-                  className="w-16 h-16 mx-auto mb-4 bg-green-500/20 rounded-full flex items-center justify-center"
+                  className="flex items-center justify-center w-16 h-16 mx-auto mb-4 rounded-full bg-green-500/20"
                 >
-                  <CheckCircle className="h-8 w-8 text-green-400" />
+                  <CheckCircle className="w-8 h-8 text-green-400" />
                 </motion.div>
-                <h2 className="text-2xl font-bold mb-2">Account Created!</h2>
-                <p className="text-muted-foreground mb-6">
+                <h2 className="mb-2 text-2xl font-bold">Account Created!</h2>
+                <p className="mb-6 text-muted-foreground">
                   Your account has been created successfully. Please check your email to verify your account, then you can sign in to start trading.
                 </p>
                 <div className="space-y-3">
@@ -151,9 +163,9 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="min-h-screen page-gradient flex items-center justify-center p-4">
+    <div className="flex items-center justify-center min-h-screen p-4 page-gradient">
       <div className="w-full max-w-6xl">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <div className="grid items-center grid-cols-1 gap-12 lg:grid-cols-2">
           {/* Left Side - Sign Up Form */}
           <motion.div
             initial={{ opacity: 0, x: -50 }}
@@ -161,19 +173,19 @@ export default function SignUpPage() {
             transition={{ duration: 0.8 }}
             className="w-full max-w-md mx-auto lg:mx-0"
           >
-            <Card className="auth-card shadow-2xl">
-              <CardHeader className="text-center pb-8">
+            <Card className="shadow-2xl auth-card">
+              <CardHeader className="pb-8 text-center">
                 <div className="flex justify-center mb-6">
                   <Link href="/" className="inline-flex items-center space-x-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary/80 shadow-lg">
+                    <div className="flex items-center justify-center w-12 h-12 shadow-lg rounded-xl bg-gradient-to-br from-primary to-primary/80">
                       <TrendingUp className="h-7 w-7 text-primary-foreground" />
                     </div>
-                    <span className="text-xl font-bold bg-gradient-to-r from-primary via-primary/90 to-primary/70 bg-clip-text text-transparent">
+                    <span className="text-xl font-bold text-transparent bg-gradient-to-r from-primary via-primary/90 to-primary/70 bg-clip-text">
                       USDT Market
                     </span>
                   </Link>
                 </div>
-                <CardTitle className="text-3xl font-bold mb-3">
+                <CardTitle className="mb-3 text-3xl font-bold">
                   Join USDT Market
                 </CardTitle>
                 <CardDescription className="text-base">
@@ -181,14 +193,14 @@ export default function SignUpPage() {
                 </CardDescription>
               </CardHeader>
 
-            <CardContent className="space-y-8 px-10 pb-10">
+            <CardContent className="px-10 pb-10 space-y-8">
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
                 <div className="form-group">
                   <Label htmlFor="firstName" className="form-label">
                     First Name
                   </Label>
                   <div className="relative">
-                    <User className="absolute left-5 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <User className="absolute w-5 h-5 transform -translate-y-1/2 left-5 top-1/2 text-muted-foreground" />
                     <Input
                       {...register('firstName')}
                       id="firstName"
@@ -198,8 +210,8 @@ export default function SignUpPage() {
                     />
                   </div>
                   {errors.firstName && (
-                    <p className="text-destructive text-sm flex items-center mt-2">
-                      <AlertCircle className="h-4 w-4 mr-1" />
+                    <p className="flex items-center mt-2 text-sm text-destructive">
+                      <AlertCircle className="w-4 h-4 mr-1" />
                       {errors.firstName.message}
                     </p>
                   )}
@@ -210,7 +222,7 @@ export default function SignUpPage() {
                     Last Name
                   </Label>
                   <div className="relative">
-                    <User className="absolute left-5 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <User className="absolute w-5 h-5 transform -translate-y-1/2 left-5 top-1/2 text-muted-foreground" />
                     <Input
                       {...register('lastName')}
                       id="lastName"
@@ -220,8 +232,8 @@ export default function SignUpPage() {
                     />
                   </div>
                   {errors.lastName && (
-                    <p className="text-destructive text-sm flex items-center mt-2">
-                      <AlertCircle className="h-4 w-4 mr-1" />
+                    <p className="flex items-center mt-2 text-sm text-destructive">
+                      <AlertCircle className="w-4 h-4 mr-1" />
                       {errors.lastName.message}
                     </p>
                   )}
@@ -232,7 +244,7 @@ export default function SignUpPage() {
                     Email Address
                   </Label>
                   <div className="relative">
-                    <Mail className="absolute left-5 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Mail className="absolute w-5 h-5 transform -translate-y-1/2 left-5 top-1/2 text-muted-foreground" />
                     <Input
                       {...register('email')}
                       id="email"
@@ -242,8 +254,8 @@ export default function SignUpPage() {
                     />
                   </div>
                   {errors.email && (
-                    <p className="text-destructive text-sm flex items-center mt-2">
-                      <AlertCircle className="h-4 w-4 mr-1" />
+                    <p className="flex items-center mt-2 text-sm text-destructive">
+                      <AlertCircle className="w-4 h-4 mr-1" />
                       {errors.email.message}
                     </p>
                   )}
@@ -254,7 +266,7 @@ export default function SignUpPage() {
                     Password
                   </Label>
                   <div className="relative">
-                    <Lock className="absolute left-5 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Lock className="absolute w-5 h-5 transform -translate-y-1/2 left-5 top-1/2 text-muted-foreground" />
                     <Input
                       {...register('password')}
                       id="password"
@@ -265,14 +277,14 @@ export default function SignUpPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-5 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors"
+                      className="absolute transition-colors transform -translate-y-1/2 right-5 top-1/2 text-muted-foreground hover:text-primary"
                     >
-                      {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
                   </div>
                   {errors.password && (
-                    <p className="text-destructive text-sm flex items-center mt-2">
-                      <AlertCircle className="h-4 w-4 mr-1" />
+                    <p className="flex items-center mt-2 text-sm text-destructive">
+                      <AlertCircle className="w-4 h-4 mr-1" />
                       {errors.password.message}
                     </p>
                   )}
@@ -283,7 +295,7 @@ export default function SignUpPage() {
                     Confirm Password
                   </Label>
                   <div className="relative">
-                    <Lock className="absolute left-5 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Lock className="absolute w-5 h-5 transform -translate-y-1/2 left-5 top-1/2 text-muted-foreground" />
                     <Input
                       {...register('confirmPassword')}
                       id="confirmPassword"
@@ -294,14 +306,14 @@ export default function SignUpPage() {
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-5 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors"
+                      className="absolute transition-colors transform -translate-y-1/2 right-5 top-1/2 text-muted-foreground hover:text-primary"
                     >
-                      {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
                   </div>
                   {errors.confirmPassword && (
-                    <p className="text-destructive text-sm flex items-center mt-2">
-                      <AlertCircle className="h-4 w-4 mr-1" />
+                    <p className="flex items-center mt-2 text-sm text-destructive">
+                      <AlertCircle className="w-4 h-4 mr-1" />
                       {errors.confirmPassword.message}
                     </p>
                   )}
@@ -309,8 +321,19 @@ export default function SignUpPage() {
 
                 <div className="space-y-5">
                   <div className="flex items-start space-x-3">
-                    <Checkbox {...register('agreeToTerms')} id="agreeToTerms" className="mt-1" />
-                    <Label htmlFor="agreeToTerms" className="text-sm leading-relaxed text-muted-foreground">
+                    <Controller
+                      name="agreeToTerms"
+                      control={control}
+                      render={({ field }) => (
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          id="agreeToTerms"
+                          className="mt-1"
+                        />
+                      )}
+                    />
+                    <Label htmlFor="agreeToTerms" className="text-sm leading-relaxed text-muted-foreground cursor-pointer">
                       I agree to the{' '}
                       <Link href="/terms" className="link-animated">
                         Terms of Service
@@ -322,7 +345,7 @@ export default function SignUpPage() {
                     </Label>
                   </div>
                   {errors.agreeToTerms && (
-                    <p className="text-destructive text-sm">{errors.agreeToTerms.message}</p>
+                    <p className="text-sm text-destructive">{errors.agreeToTerms.message}</p>
                   )}
                 </div>
 
@@ -334,24 +357,24 @@ export default function SignUpPage() {
                 >
                   {isLoading ? (
                     <div className="flex items-center space-x-2">
-                      <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                      <div className="w-4 h-4 border-2 border-current rounded-full border-t-transparent animate-spin" />
                       <span>Creating account...</span>
                     </div>
                   ) : (
                     <div className="flex items-center space-x-2">
                       <span>Create Trading Account</span>
-                      <ArrowRight className="h-4 w-4" />
+                      <ArrowRight className="w-4 h-4" />
                     </div>
                   )}
                 </Button>
               </form>
 
-              <div className="text-center space-y-6">
+              <div className="space-y-6 text-center">
                 <p className="text-muted-foreground">
                   Already have an account?{' '}
                   <Link
                     href="/auth/sign-in"
-                    className="link-animated font-semibold"
+                    className="font-semibold link-animated"
                   >
                     Sign In
                   </Link>
@@ -359,9 +382,9 @@ export default function SignUpPage() {
                 
                 <Link
                   href="/"
-                  className="inline-flex items-center space-x-2 text-muted-foreground hover:text-foreground text-sm transition-colors justify-center"
+                  className="inline-flex items-center justify-center space-x-2 text-sm transition-colors text-muted-foreground hover:text-foreground"
                 >
-                  <Home className="h-4 w-4" />
+                  <Home className="w-4 h-4" />
                   <span>Go to Homepage</span>
                 </Link>
               </div>
@@ -374,21 +397,21 @@ export default function SignUpPage() {
           initial={{ opacity: 0, x: 50 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.8, delay: 0.2 }}
-          className="hidden lg:block space-y-8"
+          className="hidden space-y-8 lg:block"
         >
           <div className="space-y-6">
             <Badge variant="outline" className="px-4 py-2 text-sm font-medium">
-              <Users className="h-4 w-4 mr-2" />
+              <Users className="w-4 h-4 mr-2" />
               Join 10M+ Global Traders
             </Badge>
             <h1 className="text-5xl font-bold leading-tight">
               Start Your{' '}
-              <span className="bg-gradient-to-r from-primary via-primary/90 to-primary/70 bg-clip-text text-transparent">
+              <span className="text-transparent bg-gradient-to-r from-primary via-primary/90 to-primary/70 bg-clip-text">
                 Crypto Journey
               </span>{' '}
               Today
             </h1>
-            <p className="text-xl text-muted-foreground leading-relaxed">
+            <p className="text-xl leading-relaxed text-muted-foreground">
               Join the world's most trusted USDT trading platform. Access professional tools, 
               advanced security, and global liquidity from day one.
             </p>
@@ -417,13 +440,13 @@ export default function SignUpPage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.5 + index * 0.1 }}
-                className="flex items-start space-x-4 p-4 rounded-xl bg-card/30 backdrop-blur border border-border/50"
+                className="flex items-start p-4 space-x-4 border rounded-xl bg-card/30 backdrop-blur border-border/50"
               >
-                <div className="flex-shrink-0 w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-                  <feature.icon className="h-5 w-5 text-primary" />
+                <div className="flex items-center justify-center flex-shrink-0 w-10 h-10 rounded-lg bg-primary/10">
+                  <feature.icon className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-foreground mb-1">{feature.title}</h3>
+                  <h3 className="mb-1 font-semibold text-foreground">{feature.title}</h3>
                   <p className="text-sm text-muted-foreground">{feature.description}</p>
                 </div>
               </motion.div>
@@ -434,10 +457,10 @@ export default function SignUpPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.8 }}
-            className="p-6 rounded-xl bg-gradient-to-r from-primary/5 to-primary/10 border border-primary/20"
+            className="p-6 border rounded-xl bg-gradient-to-r from-primary/5 to-primary/10 border-primary/20"
           >
-            <h3 className="font-bold text-lg mb-2 text-foreground">🎁 Welcome Bonus</h3>
-            <p className="text-muted-foreground mb-4">
+            <h3 className="mb-2 text-lg font-bold text-foreground">🎁 Welcome Bonus</h3>
+            <p className="mb-4 text-muted-foreground">
               Get started with a $50 bonus when you complete your first trade. Limited time offer!
             </p>
             <Badge className="bg-primary text-primary-foreground">
