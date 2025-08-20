@@ -28,8 +28,16 @@ export function useAuth(): AuthState {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event: AuthChangeEvent, session: Session | null) => {
+        console.log('Auth state changed:', event, session?.user?.email);
         setUser(session?.user ?? null);
         setLoading(false);
+        
+        // Force a small delay to ensure state propagation
+        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+          setTimeout(() => {
+            setUser(session?.user ?? null);
+          }, 100);
+        }
       }
     );
 

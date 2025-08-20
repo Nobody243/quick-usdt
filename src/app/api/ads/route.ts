@@ -19,6 +19,7 @@ const CreateAdSchema = z.object({
   min_order: z.number().positive('Minimum order must be positive'),
   max_order: z.number().positive('Maximum order must be positive'),
   payment_methods: z.array(z.string()).min(1, 'At least one payment method required'),
+  is_premium: z.boolean().optional().default(false),
 })
 
 export async function GET(req: Request) {
@@ -44,6 +45,7 @@ export async function GET(req: Request) {
         max_order,
         payment_methods,
         status,
+        is_premium,
         created_at,
         seller_id,
         user_profiles!seller_id(
@@ -71,6 +73,7 @@ export async function GET(req: Request) {
 
     const limit = parsed.limit ?? 50
     const { data, error } = await query
+      .order('is_premium', { ascending: false })
       .order('created_at', { ascending: false })
       .limit(limit)
 
@@ -143,6 +146,7 @@ export async function POST(req: Request) {
       min_order: parsed.min_order,         // New schema
       max_order: parsed.max_order,         // New schema
       payment_methods: parsed.payment_methods, // New schema
+      is_premium: parsed.is_premium || false,  // Premium feature
       payment_method_id: null,             // Legacy field, set to null
       status: 'active',
     }

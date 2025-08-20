@@ -2,12 +2,15 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { AdsService } from '@/lib/services/ads'
 import { AuthService } from '@/lib/services/auth'
+import { motion } from 'framer-motion'
+import EditAdHeader from '@/components/ads/EditAdHeader'
+import BasicAdForm from '@/components/ads/BasicAdForm'
+import PaymentMethods from '@/components/ads/PaymentMethods'
+import PremiumAdOptions from '@/components/ads/PremiumAdOptions'
+import FormActions from '@/components/ads/FormActions'
 import Link from 'next/link'
 
 interface Ad {
@@ -29,6 +32,15 @@ interface Ad {
   }
 }
 
+interface FormData {
+  title: string
+  description: string
+  amount: string
+  price_usdt: string
+  type: 'buy' | 'sell'
+  is_premium: boolean
+}
+
 export default function EditAdPage() {
   const router = useRouter()
   const params = useParams()
@@ -38,26 +50,26 @@ export default function EditAdPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [selectedMethods, setSelectedMethods] = useState<string[]>([])
   
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     title: '',
     description: '',
     amount: '',
     price_usdt: '',
-    payment_methods: [] as string[],
-    type: 'buy' as 'buy' | 'sell',
-    is_sponsored: false,
+    type: 'buy',
+    is_premium: false,
   })
 
-  const paymentMethods = [
-    'Bank Transfer',
-    'PayPal',
-    'Cash App',
-    'Zelle',
-    'Venmo',
-    'Wire Transfer',
-    'Cash in Person',
-  ]
+  const paymentMethodsMap = {
+    'Bank Transfer': 'bank_transfer',
+    'PayPal': 'paypal', 
+    'Cash App': 'cashapp',
+    'Zelle': 'zelle',
+    'Venmo': 'venmo',
+    'Wire Transfer': 'bank_transfer',
+    'Cash in Person': 'crypto',
+  }
 
   useEffect(() => {
     const loadAd = async () => {
@@ -87,10 +99,15 @@ export default function EditAdPage() {
           description: foundAd.description,
           amount: foundAd.amount.toString(),
           price_usdt: foundAd.price_usdt.toString(),
-          payment_methods: foundAd.payment_methods,
           type: foundAd.type,
-          is_sponsored: foundAd.is_sponsored,
+          is_premium: foundAd.is_sponsored,
         })
+        
+        // Map payment methods to component format
+        const mappedMethods = foundAd.payment_methods.map((method: string) => 
+          Object.entries(paymentMethodsMap).find(([key]) => key === method)?.[1] || 'bank_transfer'
+        )
+        setSelectedMethods(mappedMethods)
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load ad')
       } finally {
@@ -104,18 +121,12 @@ export default function EditAdPage() {
   }, [adId, router])
 
   const handlePaymentMethodToggle = (method: string) => {
-    setFormData(prev => ({
-      ...prev,
-      payment_methods: prev.payment_methods.includes(method)
-        ? prev.payment_methods.filter(m => m !== method)
-        : [...prev.payment_methods, method]
-    }))
+    // This function is no longer needed as we use selectedMethods state directly
+    // Keeping for compatibility but not using
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    
-    if (formData.payment_methods.length === 0) {
+  const handleSubmit = async () => {
+    if (selectedMethods.length === 0) {
       setError('Please select at least one payment method')
       return
     }
@@ -132,14 +143,19 @@ export default function EditAdPage() {
     setError(null)
 
     try {
+      // Convert component payment methods back to service format
+      const serviceMethods = selectedMethods.map(methodId => 
+        Object.keys(paymentMethodsMap).find(key => paymentMethodsMap[key as keyof typeof paymentMethodsMap] === methodId) || 'Bank Transfer'
+      )
+
       await AdsService.updateAd(adId, {
         title: formData.title,
         description: formData.description,
         amount,
         price_usdt: price,
-        payment_methods: formData.payment_methods,
+        payment_methods: serviceMethods,
         type: formData.type,
-        is_sponsored: formData.is_sponsored,
+        is_sponsored: formData.is_premium,
       })
 
       router.push('/dashboard')
@@ -152,11 +168,10 @@ export default function EditAdPage() {
 
   if (loading) {
     return (
-      <div className="px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl">
-          <div className="flex items-center justify-center">
-            <div className="text-lg">Loading ad...</div>
-          </div>
+      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+        <div className="flex items-center gap-3">
+          <div className="w-6 h-6 border-2 rounded-full border-primary border-t-transparent animate-spin" />
+          <span>Loading ad data...</span>
         </div>
       </div>
     )
@@ -164,170 +179,58 @@ export default function EditAdPage() {
 
   if (error && !ad) {
     return (
-      <div className="px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl">
-          <div className="text-center">
-            <div className="rounded-md bg-red-50 p-4 dark:bg-red-900/20">
-              <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-            </div>
-            <Button asChild className="mt-4">
-              <Link href="/dashboard">Back to Dashboard</Link>
-            </Button>
+      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+        <div className="max-w-md text-center">
+          <div className="p-4 mb-4 rounded-md bg-red-50 dark:bg-red-900/20">
+            <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
           </div>
+          <Link href="/dashboard" className="inline-block px-4 py-2 text-white rounded-md bg-primary hover:bg-primary/90">
+            Back to Dashboard
+          </Link>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-2xl">
-        <div className="mb-8">
-          <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-foreground">
-            ← Back to Dashboard
-          </Link>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-            Edit Ad
-          </h1>
-          <p className="mt-2 text-lg text-muted-foreground">
-            Update your trading advertisement
-          </p>
-        </div>
+    <div className="min-h-screen bg-gray-50">
+      <div className="container max-w-4xl px-4 py-6 mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="space-y-6"
+        >
+          <EditAdHeader />
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Ad Details</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Ad Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
               {error && (
-                <div className="rounded-md bg-red-50 p-4 dark:bg-red-900/20">
+                <div className="p-4 rounded-md bg-red-50 dark:bg-red-900/20">
                   <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
                 </div>
               )}
 
-              <div className="space-y-2">
-                <Label htmlFor="title">Title</Label>
-                <Input
-                  id="title"
-                  placeholder="e.g., Fast USDT Trade - Bank Transfer"
-                  value={formData.title}
-                  onChange={(e) =>
-                    setFormData(prev => ({ ...prev, title: e.target.value }))
-                  }
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <textarea
-                  id="description"
-                  className="min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  placeholder="Describe your trade requirements..."
-                  value={formData.description}
-                  onChange={(e) =>
-                    setFormData(prev => ({ ...prev, description: e.target.value }))
-                  }
-                  required
-                />
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="type">Trade Type</Label>
-                  <select
-                    id="type"
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                    value={formData.type}
-                    onChange={(e) =>
-                      setFormData(prev => ({ ...prev, type: e.target.value as 'buy' | 'sell' }))
-                    }
-                  >
-                    <option value="buy">Buying USDT</option>
-                    <option value="sell">Selling USDT</option>
-                  </select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="amount">Amount (USD)</Label>
-                  <Input
-                    id="amount"
-                    type="number"
-                    placeholder="5000"
-                    min="1"
-                    step="0.01"
-                    value={formData.amount}
-                    onChange={(e) =>
-                      setFormData(prev => ({ ...prev, amount: e.target.value }))
-                    }
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="price_usdt">Price per USDT (USD)</Label>
-                <Input
-                  id="price_usdt"
-                  type="number"
-                  placeholder="0.995"
-                  min="0.01"
-                  step="0.001"
-                  value={formData.price_usdt}
-                  onChange={(e) =>
-                    setFormData(prev => ({ ...prev, price_usdt: e.target.value }))
-                  }
-                  required
-                />
-              </div>
-
-              <div className="space-y-3">
-                <Label>Payment Methods</Label>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {paymentMethods.map((method) => (
-                    <label
-                      key={method}
-                      className="flex items-center space-x-2 cursor-pointer"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={formData.payment_methods.includes(method)}
-                        onChange={() => handlePaymentMethodToggle(method)}
-                        className="rounded border-gray-300"
-                      />
-                      <span className="text-sm">{method}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id="is_sponsored"
-                  checked={formData.is_sponsored}
-                  onChange={(e) =>
-                    setFormData(prev => ({ ...prev, is_sponsored: e.target.checked }))
-                  }
-                  className="rounded border-gray-300"
-                />
-                <Label htmlFor="is_sponsored">
-                  Sponsored Ad (appears at top of listings)
-                </Label>
-              </div>
-
-              <div className="flex gap-4">
-                <Button type="submit" disabled={saving} className="flex-1">
-                  {saving ? 'Updating...' : 'Update Ad'}
-                </Button>
-                <Button type="button" variant="outline" asChild>
-                  <Link href="/dashboard">Cancel</Link>
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+              <BasicAdForm formData={formData} setFormData={setFormData} />
+              
+              <PaymentMethods 
+                selectedMethods={selectedMethods} 
+                setSelectedMethods={setSelectedMethods} 
+              />
+              
+              <PremiumAdOptions formData={formData} setFormData={setFormData} />
+              
+              <FormActions 
+                isLoading={saving}
+                formData={formData}
+                selectedMethods={selectedMethods}
+                onSubmit={handleSubmit}
+              />
+            </CardContent>
+          </Card>
+        </motion.div>
       </div>
     </div>
   )

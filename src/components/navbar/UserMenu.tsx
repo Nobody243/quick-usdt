@@ -9,7 +9,8 @@ import {
   User, 
   LogOut, 
   Users, 
-  MessageCircle
+  MessageCircle,
+  Settings
 } from 'lucide-react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 
@@ -38,6 +39,7 @@ export function UserMenu({ user, onSignOut }: UserMenuProps) {
 
   const menuItems = [
     { href: '/dashboard', label: 'Dashboard', icon: User },
+    { href: '/profile', label: 'Profile', icon: Settings },
     { href: '/about', label: 'About Us', icon: Users },
     { href: '/contact', label: 'Contact Us', icon: MessageCircle }
   ];
@@ -133,7 +135,7 @@ export function UserMenu({ user, onSignOut }: UserMenuProps) {
                     setIsOpen(false);
                     onSignOut();
                   }}
-                  className="w-full flex items-center space-x-3 px-4 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors"
+                  className="w-full flex items-center space-x-3 px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors"
                 >
                   <LogOut className="h-4 w-4" />
                   <span>Sign Out</span>

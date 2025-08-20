@@ -105,13 +105,27 @@ export class UserProfileService {
    */
   static async getCurrentUserProfile(): Promise<UserProfile | null> {
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser()
-      
-      if (authError || !user) {
-        throw new Error('User not authenticated')
+      const response = await fetch('/api/profile', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('User not authenticated')
+        }
+        throw new Error('Failed to fetch profile')
       }
 
-      return await this.getUserProfile(user.id)
+      const result = await response.json()
+      
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to fetch profile')
+      }
+
+      return result.data as UserProfile
     } catch (error) {
       console.error('Error in getCurrentUserProfile:', error)
       throw error
@@ -151,13 +165,32 @@ export class UserProfileService {
    */
   static async updateCurrentUserProfile(updates: UpdateUserProfileData): Promise<UserProfile> {
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser()
-      
-      if (authError || !user) {
-        throw new Error('User not authenticated')
+      const response = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updates),
+      })
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('User not authenticated')
+        }
+        if (response.status === 400) {
+          const errorData = await response.json()
+          throw new Error(errorData.error || 'Invalid input data')
+        }
+        throw new Error('Failed to update profile')
       }
 
-      return await this.updateUserProfile(user.id, updates)
+      const result = await response.json()
+      
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to update profile')
+      }
+
+      return result.data as UserProfile
     } catch (error) {
       console.error('Error in updateCurrentUserProfile:', error)
       throw error
