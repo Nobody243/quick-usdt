@@ -240,7 +240,7 @@ export default function MobileMenu({ isOpen, setIsOpen, user, onSignOut }: Mobil
                       setIsOpen(false);
                       onSignOut();
                     }}
-                    className="flex items-center w-full px-4 py-3 space-x-3 text-sm text-left transition-colors rounded-md hover:bg-red-50 dark:hover:bg-red-950/20 text-red-600 dark:text-red-400"
+                    className="flex items-center w-full px-4 py-3 space-x-3 text-sm text-left text-red-600 transition-colors rounded-md hover:bg-red-50 dark:hover:bg-red-950/20 dark:text-red-400"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>Sign Out</span>

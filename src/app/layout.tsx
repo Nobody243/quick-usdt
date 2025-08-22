@@ -1,14 +1,14 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import { ThemeProvider } from '@/components/layout/theme-provider'
-import { Navbar } from '@/components/navbar/Navbar'
+import NavBar from '@/components/layout/NavBar'
 import { Footer } from '@/components/layout/footer'
 import { Toaster } from 'sonner'
 
 export const metadata: Metadata = {
-  title: 'USDT Marketplace - Secure P2P Trading',
+  title: 'QuickUSDT - Secure P2P USDT Trading',
   description:
-    'A secure, peer-to-peer USDT trading marketplace where users can build trading reputation through verified transactions and reviews.',
+    'A secure, peer-to-peer USDT trading marketplace with KYC verification, role-based system, and comprehensive buyer-seller profiles.',
   keywords: [
     'USDT',
     'cryptocurrency',
@@ -16,6 +16,9 @@ export const metadata: Metadata = {
     'trading',
     'marketplace',
     'P2P',
+    'KYC',
+    'verification',
+    'secure trading'
   ],
 }
 
@@ -34,7 +37,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <div className="relative flex min-h-screen flex-col">
-            <Navbar />
+            <NavBar />
             <main className="flex-1">{children}</main>
             <Footer />
           </div>

@@ -3,19 +3,22 @@ import { createClient } from '@/lib/supabase/server';
 import { z } from 'zod';
 
 const CreateReviewSchema = z.object({
-  seller_id: z.string().uuid(),
-  rating: z.number().min(1).max(5),
-  comment: z.string().min(1).max(500),
-  trade_id: z.string().uuid().optional(),
-  ad_id: z.string().uuid().optional(),
+  reviewee_id: z.string().uuid('Invalid user ID'), // Person being reviewed
+  rating: z.number().min(1, 'Rating must be at least 1').max(5, 'Rating must be at most 5'),
+  comment: z.string().min(1, 'Comment is required').max(500, 'Comment must be less than 500 characters'),
+  trade_id: z.string().uuid('Invalid trade ID').optional(),
+  ad_id: z.string().uuid('Invalid ad ID').optional(),
+  review_type: z.enum(['buyer', 'seller'], {
+    message: 'Review type must be either "buyer" or "seller"'
+  }).optional(),
 });
 
 export async function POST(request: Request) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     
     // Get current user
-    const { data: { user }, error: authError } = await (await supabase).auth.getUser();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized' },
@@ -24,45 +27,96 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { seller_id, rating, comment, trade_id, ad_id } = CreateReviewSchema.parse(body);
+    const { reviewee_id, rating, comment, trade_id, ad_id, review_type } = CreateReviewSchema.parse(body);
 
     // Check if user is trying to review themselves
-    if (user.id === seller_id) {
+    if (user.id === reviewee_id) {
       return NextResponse.json(
         { success: false, error: 'Cannot review yourself' },
         { status: 400 }
       );
     }
 
-    // Check if user already reviewed this seller
-    const { data: existingReview } = await (await supabase)
+    // If trade_id is provided, verify the trade exists and user was a participant
+    if (trade_id) {
+      const { data: trade, error: tradeError } = await supabase
+        .from('trades')
+        .select('id, buyer_id, seller_id, status')
+        .eq('id', trade_id)
+        .single();
+
+      if (tradeError || !trade) {
+        return NextResponse.json(
+          { success: false, error: 'Trade not found' },
+          { status: 404 }
+        );
+      }
+
+      // Verify user was a participant in the trade
+      if (trade.buyer_id !== user.id && trade.seller_id !== user.id) {
+        return NextResponse.json(
+          { success: false, error: 'You can only review users from trades you participated in' },
+          { status: 403 }
+        );
+      }
+
+      // Verify the reviewee was the other participant
+      if (trade.buyer_id !== reviewee_id && trade.seller_id !== reviewee_id) {
+        return NextResponse.json(
+          { success: false, error: 'You can only review the other participant in this trade' },
+          { status: 403 }
+        );
+      }
+
+      // Verify trade is completed
+      if (trade.status !== 'released') {
+        return NextResponse.json(
+          { success: false, error: 'You can only review after the trade is completed' },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Check if user already reviewed this person for this trade
+    let reviewQuery = supabase
       .from('reviews')
       .select('id')
       .eq('reviewer_id', user.id)
-      .eq('seller_id', seller_id)
-      .single();
+      .eq('reviewee_id', reviewee_id);
+
+    if (trade_id) {
+      reviewQuery = reviewQuery.eq('trade_id', trade_id);
+    }
+
+    const { data: existingReview } = await reviewQuery.single();
 
     if (existingReview) {
       return NextResponse.json(
-        { success: false, error: 'You have already reviewed this seller' },
+        { success: false, error: 'You have already reviewed this user for this trade' },
         { status: 400 }
       );
     }
 
     // Create review
-    const { data: review, error } = await (await supabase)
+    const { data: review, error } = await supabase
       .from('reviews')
       .insert({
         reviewer_id: user.id,
-        seller_id,
+        reviewee_id,
         rating,
         comment,
         trade_id,
         ad_id,
+        review_type,
       })
       .select(`
         *,
         reviewer:user_profiles!reviews_reviewer_id_fkey (
+          id,
+          full_name,
+          avatar_url
+        ),
+        reviewee:user_profiles!reviews_reviewee_id_fkey (
           id,
           full_name,
           avatar_url
@@ -78,12 +132,13 @@ export async function POST(request: Request) {
       );
     }
 
-    // Update seller's rating
-    await updateSellerRating(supabase, seller_id);
+    // Update reviewee's rating
+    await updateUserRating(supabase, reviewee_id);
 
     return NextResponse.json({
       success: true,
-      data: review
+      data: review,
+      message: 'Review created successfully'
     });
 
   } catch (error) {
@@ -105,7 +160,12 @@ export async function GET(request: Request) {
   try {
     const supabase = await createClient();
     const { searchParams } = new URL(request.url);
-    const seller_id = searchParams.get('seller_id') || searchParams.get('sellerId');
+    
+    // Support both reviewee_id and legacy seller_id parameter names
+    const reviewee_id = searchParams.get('reviewee_id') || searchParams.get('seller_id') || searchParams.get('user_id');
+    const reviewer_id = searchParams.get('reviewer_id');
+    const trade_id = searchParams.get('trade_id');
+    const review_type = searchParams.get('review_type'); // 'buyer' or 'seller'
     const limit = parseInt(searchParams.get('limit') || '10');
     const offset = parseInt(searchParams.get('offset') || '0');
 
@@ -118,17 +178,36 @@ export async function GET(request: Request) {
           full_name,
           avatar_url
         ),
-        seller:user_profiles!reviews_seller_id_fkey (
+        reviewee:user_profiles!reviews_reviewee_id_fkey (
           id,
           full_name,
           avatar_url
+        ),
+        trade:trades (
+          id,
+          amount,
+          status,
+          created_at
         )
       `)
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
 
-    if (seller_id) {
-      query = query.eq('seller_id', seller_id);
+    // Apply filters
+    if (reviewee_id) {
+      query = query.eq('reviewee_id', reviewee_id);
+    }
+
+    if (reviewer_id) {
+      query = query.eq('reviewer_id', reviewer_id);
+    }
+
+    if (trade_id) {
+      query = query.eq('trade_id', trade_id);
+    }
+
+    if (review_type && ['buyer', 'seller'].includes(review_type)) {
+      query = query.eq('review_type', review_type);
     }
 
     const { data: reviews, error } = await query;
@@ -141,9 +220,35 @@ export async function GET(request: Request) {
       );
     }
 
+    // Get total count for pagination
+    let countQuery = supabase
+      .from('reviews')
+      .select('*', { count: 'exact', head: true });
+
+    if (reviewee_id) {
+      countQuery = countQuery.eq('reviewee_id', reviewee_id);
+    }
+    if (reviewer_id) {
+      countQuery = countQuery.eq('reviewer_id', reviewer_id);
+    }
+    if (trade_id) {
+      countQuery = countQuery.eq('trade_id', trade_id);
+    }
+    if (review_type && ['buyer', 'seller'].includes(review_type)) {
+      countQuery = countQuery.eq('review_type', review_type);
+    }
+
+    const { count } = await countQuery;
+
     return NextResponse.json({
       success: true,
-      data: reviews || []
+      data: {
+        reviews: reviews || [],
+        total: count || 0,
+        limit,
+        offset,
+        hasMore: (count || 0) > offset + limit
+      }
     });
 
   } catch (error) {
@@ -155,14 +260,14 @@ export async function GET(request: Request) {
   }
 }
 
-// Helper function to update seller's average rating
-async function updateSellerRating(supabase: any, seller_id: string) {
+// Helper function to update user's average rating
+async function updateUserRating(supabase: any, user_id: string) {
   try {
     // Calculate new average rating
     const { data: ratingData } = await supabase
       .from('reviews')
       .select('rating')
-      .eq('seller_id', seller_id);
+      .eq('reviewee_id', user_id);
 
     if (ratingData && ratingData.length > 0) {
       const totalRating = ratingData.reduce((sum: number, review: any) => sum + review.rating, 0);
@@ -171,10 +276,14 @@ async function updateSellerRating(supabase: any, seller_id: string) {
       // Update user profile with new rating
       await supabase
         .from('user_profiles')
-        .update({ rating: parseFloat(averageRating.toFixed(1)) })
-        .eq('id', seller_id);
+        .update({ 
+          rating: parseFloat(averageRating.toFixed(1))
+        })
+        .eq('id', user_id);
+
+      console.log(`Updated rating for user ${user_id}: ${averageRating.toFixed(1)}`);
     }
   } catch (error) {
-    console.error('Error updating seller rating:', error);
+    console.error('Error updating user rating:', error);
   }
 }

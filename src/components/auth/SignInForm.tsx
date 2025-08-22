@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { supabase } from '@/lib/supabase/client';
 import { toast } from 'sonner';
 import { 
@@ -38,12 +39,12 @@ export default function SignInForm() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  const { register, handleSubmit, formState: { errors } } = useForm<SignInForm>({
+  const form = useForm<SignInForm>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: '', password: '', rememberMe: false }
   });
 
-  const onSubmit = async (data: SignInForm) => {
+  const onSubmit = async (data: SignInForm): Promise<void> => {
     setIsLoading(true);
     
     try {
@@ -58,7 +59,22 @@ export default function SignInForm() {
         }),
       });
 
+      console.log('Response status:', response.status);
+      console.log('Response headers:', response.headers);
+      console.log('Response content-type:', response.headers.get('content-type'));
+      
+      // Check if response is actually JSON
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const textResponse = await response.text();
+        console.error('Non-JSON response received:', textResponse);
+        toast.error('Server returned an invalid response format');
+        return;
+      }
+      
       const result = await response.json();
+
+      console.log('API Response:', result);
 
       if (!response.ok) {
         toast.error(result.error || 'Sign in failed');
@@ -78,8 +94,20 @@ export default function SignInForm() {
         window.location.href = '/dashboard';
       }
     } catch (error) {
-      toast.error('An unexpected error occurred');
-      console.error('Sign in error:', error);
+      console.error('Full error object:', error);
+      
+      if (error instanceof Error) {
+        console.error('Error message:', error.message);
+        console.error('Error name:', error.name);
+        
+        if (error.message.includes('Unexpected token')) {
+          toast.error('Server returned HTML instead of JSON. Check if the API endpoint exists.');
+        } else {
+          toast.error(`Request failed: ${error.message}`);
+        }
+      } else {
+        toast.error('An unexpected error occurred');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -113,115 +141,131 @@ export default function SignInForm() {
         </CardHeader>
 
         <CardContent className="px-10 pb-10 space-y-10">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.6, duration: 0.5 }}
-              className="form-group"
-            >
-              <Label htmlFor="email" className="form-label">
-                Email Address
-              </Label>
-              <div className="relative">
-                <Mail className="absolute w-5 h-5 transform -translate-y-1/2 left-5 top-1/2 text-muted-foreground" />
-                <Input
-                  {...register('email')}
-                  id="email"
-                  type="email"
-                  placeholder="Enter your email"
-                  className="form-input form-input-with-icon"
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.6, duration: 0.5 }}
+              >
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem className="form-group">
+                      <FormLabel className="form-label">Email Address</FormLabel>
+                      <FormControl>
+                        <div className="input-group">
+                          <Mail className="w-5 h-5 input-icon-left" />
+                          <Input
+                            {...field}
+                            type="email"
+                            placeholder="Enter your email address"
+                            className="form-input form-input-with-icon peer"
+                          />
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-              </div>
-              {errors.email && (
-                <p className="flex items-center mt-2 text-sm text-destructive">
-                  <AlertCircle className="w-4 h-4 mr-1" />
-                  {errors.email.message}
-                </p>
-              )}
-            </motion.div>
+              </motion.div>
 
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.7, duration: 0.5 }}
-              className="form-group"
-            >
-              <Label htmlFor="password" className="form-label">
-                Password
-              </Label>
-              <div className="relative">
-                <Lock className="absolute w-5 h-5 transform -translate-y-1/2 left-5 top-1/2 text-muted-foreground" />
-                <Input
-                  {...register('password')}
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="Enter your password"
-                  className="form-input form-input-with-icon-both"
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.7, duration: 0.5 }}
+              >
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem className="form-group">
+                      <FormLabel className="form-label">Password</FormLabel>
+                      <FormControl>
+                        <div className="input-group">
+                          <Lock className="w-5 h-5 input-icon-left" />
+                          <Input
+                            {...field}
+                            type={showPassword ? 'text' : 'password'}
+                            placeholder="Enter your password"
+                            className="form-input form-input-with-icon-both peer"
+                          />
+                          <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.9 }}
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="w-5 h-5 input-icon-right hover:text-primary"
+                          >
+                            {showPassword ? <EyeOff /> : <Eye />}
+                          </motion.button>
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-                <motion.button
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.9 }}
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute transition-colors transform -translate-y-1/2 right-5 top-1/2 text-muted-foreground hover:text-primary"
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.8, duration: 0.5 }}
+                className="flex items-center justify-between pt-2"
+              >
+                <FormField
+                  control={form.control}
+                  name="rememberMe"
+                  render={({ field }) => (
+                    <FormItem className="flex items-center space-x-3">
+                      <FormControl>
+                        <Checkbox 
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          className="mt-0.5" 
+                        />
+                      </FormControl>
+                      <FormLabel className="text-sm leading-none cursor-pointer text-muted-foreground !mb-0">
+                        Remember me
+                      </FormLabel>
+                    </FormItem>
+                  )}
+                />
+                <Link
+                  href="/auth/forgot-password"
+                  className="text-sm font-medium link-animated"
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </motion.button>
-              </div>
-              {errors.password && (
-                <p className="flex items-center mt-2 text-sm text-destructive">
-                  <AlertCircle className="w-4 h-4 mr-1" />
-                  {errors.password.message}
-                </p>
-              )}
-            </motion.div>
+                  Forgot password?
+                </Link>
+              </motion.div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.8, duration: 0.5 }}
-              className="flex items-center justify-between pt-2"
-            >
-              <div className="flex items-center space-x-3">
-                <Checkbox {...register('rememberMe')} id="rememberMe" className="mt-0.5" />
-                <Label htmlFor="rememberMe" className="text-sm leading-none cursor-pointer text-muted-foreground">
-                  Remember me
-                </Label>
-              </div>
-              <Link
-                href="/auth/forgot-password"
-                className="text-sm font-medium link-animated"
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.9, duration: 0.5 }}
               >
-                Forgot password?
-              </Link>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.9, duration: 0.5 }}
-            >
-              <Button
-                type="submit"
-                disabled={isLoading}
-                className="w-full btn-primary"
-                size="lg"
-              >
-                {isLoading ? (
-                  <div className="flex items-center space-x-2">
-                    <div className="w-4 h-4 border-2 border-current rounded-full border-t-transparent animate-spin" />
-                    <span>Signing in...</span>
-                  </div>
-                ) : (
-                  <div className="flex items-center space-x-2">
-                    <span>Access Trading Platform</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </div>
-                )}
-              </Button>
-            </motion.div>
-          </form>
+                <Button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full btn-primary"
+                  size="lg"
+                >
+                  {isLoading ? (
+                    <div className="flex items-center space-x-2">
+                      <div className="w-4 h-4 border-2 border-current rounded-full border-t-transparent animate-spin" />
+                      <span>Signing in...</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center space-x-2">
+                      <span>Access Trading Platform</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </div>
+                  )}
+                </Button>
+              </motion.div>
+            </form>
+          </Form>
 
           <motion.div
             initial={{ opacity: 0 }}

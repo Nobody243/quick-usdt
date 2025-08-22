@@ -84,9 +84,14 @@ export default function SellerReviewsPage() {
 
       if (reviewsResponse.ok) {
         const reviewsData = await reviewsResponse.json();
-        if (reviewsData.success) {
-          setReviews(reviewsData.data || []);
+        if (reviewsData.success && reviewsData.data) {
+          const reviewsArray = reviewsData.data.reviews;
+          setReviews(Array.isArray(reviewsArray) ? reviewsArray : []);
+        } else {
+          setReviews([]);
         }
+      } else {
+        setReviews([]);
       }
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -109,13 +114,13 @@ export default function SellerReviewsPage() {
 
     setSubmitting(true);
     try {
-      const response = await fetch('/api/reviews', {
+      const response = await fetch('/api/reviews/simple', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          seller_id: params.sellerId,
+          reviewee_id: params.sellerId,
           rating: newReview.rating,
           comment: newReview.comment.trim(),
         }),
@@ -160,6 +165,10 @@ export default function SellerReviewsPage() {
   };
 
   const getRatingDistribution = () => {
+    if (!Array.isArray(reviews) || reviews.length === 0) {
+      return [0, 0, 0, 0, 0]; // Return empty distribution if no reviews
+    }
+    
     const distribution = [0, 0, 0, 0, 0]; // 1-5 stars
     reviews.forEach(review => {
       if (review.rating >= 1 && review.rating <= 5) {
@@ -171,18 +180,18 @@ export default function SellerReviewsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="w-8 h-8 border-4 rounded-full border-primary border-t-transparent animate-spin" />
       </div>
     );
   }
 
   if (!seller) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <h2 className="text-2xl font-bold mb-2">Seller not found</h2>
-          <p className="text-muted-foreground mb-4">The seller you're looking for doesn't exist.</p>
+          <h2 className="mb-2 text-2xl font-bold">Seller not found</h2>
+          <p className="mb-4 text-muted-foreground">The seller you're looking for doesn't exist.</p>
           <Link href="/marketplace">
             <Button>Back to Marketplace</Button>
           </Link>
@@ -192,11 +201,12 @@ export default function SellerReviewsPage() {
   }
 
   const ratingDistribution = getRatingDistribution();
-  const canReview = user && user.id !== seller.id && !reviews.some(r => r.reviewer.id === user.id);
+  const safeReviews = Array.isArray(reviews) ? reviews : [];
+  const canReview = user && user.id !== seller.id && !safeReviews.some(r => r.reviewer.id === user.id);
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-6xl">
+      <div className="container max-w-6xl px-4 py-6 mx-auto sm:px-6 lg:px-8 sm:py-8">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -206,7 +216,7 @@ export default function SellerReviewsPage() {
           <div className="flex items-center justify-between mb-4">
             <Link href="/marketplace">
               <Button variant="outline" size="sm">
-                <ArrowLeft className="h-4 w-4 mr-2" />
+                <ArrowLeft className="w-4 h-4 mr-2" />
                 Back to Marketplace
               </Button>
             </Link>
@@ -215,7 +225,7 @@ export default function SellerReviewsPage() {
               <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                 <DialogTrigger asChild>
                   <Button>
-                    <Plus className="h-4 w-4 mr-2" />
+                    <Plus className="w-4 h-4 mr-2" />
                     Write Review
                   </Button>
                 </DialogTrigger>
@@ -225,7 +235,7 @@ export default function SellerReviewsPage() {
                   </DialogHeader>
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-medium mb-2">Rating</label>
+                      <label className="block mb-2 text-sm font-medium">Rating</label>
                       <div className="flex gap-1">
                         {Array.from({ length: 5 }).map((_, i) => (
                           <button
@@ -245,7 +255,7 @@ export default function SellerReviewsPage() {
                       </div>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium mb-2">Comment</label>
+                      <label className="block mb-2 text-sm font-medium">Comment</label>
                       <Textarea
                         value={newReview.comment}
                         onChange={(e) => setNewReview(prev => ({ ...prev, comment: e.target.value }))}
@@ -253,7 +263,7 @@ export default function SellerReviewsPage() {
                         rows={4}
                       />
                     </div>
-                    <div className="flex gap-2 justify-end">
+                    <div className="flex justify-end gap-2">
                       <Button
                         variant="outline"
                         onClick={() => setDialogOpen(false)}
@@ -272,7 +282,7 @@ export default function SellerReviewsPage() {
           </div>
         </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Seller Info */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
@@ -294,25 +304,25 @@ export default function SellerReviewsPage() {
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold text-lg truncate">
+                      <h3 className="text-lg font-semibold truncate">
                         {seller.full_name || 'Anonymous'}
                       </h3>
                       {seller.verified && (
                         <Badge variant="secondary" className="text-xs">
-                          <Shield className="h-3 w-3 mr-1" />
+                          <Shield className="w-3 h-3 mr-1" />
                           Verified
                         </Badge>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="flex items-center gap-1">
-                        <Star className="h-4 w-4 text-yellow-500 fill-current" />
+                        <Star className="w-4 h-4 text-yellow-500 fill-current" />
                         <span className="font-medium">
                           {seller.rating.toFixed(1)}
                         </span>
                       </div>
                       <span className="text-sm text-muted-foreground">
-                        ({reviews.length} reviews)
+                        ({safeReviews.length} reviews)
                       </span>
                     </div>
                   </div>
@@ -351,19 +361,19 @@ export default function SellerReviewsPage() {
               <CardContent className="space-y-3">
                 {[5, 4, 3, 2, 1].map((rating) => {
                   const count = ratingDistribution[rating - 1];
-                  const percentage = reviews.length > 0 ? (count / reviews.length) * 100 : 0;
+                  const percentage = safeReviews.length > 0 ? (count / safeReviews.length) * 100 : 0;
                   
                   return (
                     <div key={rating} className="flex items-center gap-2">
-                      <span className="text-sm w-3">{rating}</span>
-                      <Star className="h-4 w-4 text-yellow-500 fill-current" />
-                      <div className="flex-1 bg-muted rounded-full h-2">
+                      <span className="w-3 text-sm">{rating}</span>
+                      <Star className="w-4 h-4 text-yellow-500 fill-current" />
+                      <div className="flex-1 h-2 rounded-full bg-muted">
                         <div
-                          className="bg-yellow-500 h-2 rounded-full transition-all duration-300"
+                          className="h-2 transition-all duration-300 bg-yellow-500 rounded-full"
                           style={{ width: `${percentage}%` }}
                         />
                       </div>
-                      <span className="text-sm text-muted-foreground w-8">
+                      <span className="w-8 text-sm text-muted-foreground">
                         {count}
                       </span>
                     </div>
@@ -374,7 +384,7 @@ export default function SellerReviewsPage() {
           </motion.div>
 
           {/* Reviews */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="space-y-6 lg:col-span-2">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -383,22 +393,22 @@ export default function SellerReviewsPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <MessageCircle className="h-5 w-5" />
-                    Reviews ({reviews.length})
+                    <MessageCircle className="w-5 h-5" />
+                    Reviews ({safeReviews.length})
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {reviews.length === 0 ? (
-                    <div className="text-center py-12">
-                      <MessageCircle className="h-16 w-16 mx-auto text-muted-foreground/50 mb-4" />
-                      <h3 className="text-lg font-medium mb-2">No reviews yet</h3>
+                  {safeReviews.length === 0 ? (
+                    <div className="py-12 text-center">
+                      <MessageCircle className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
+                      <h3 className="mb-2 text-lg font-medium">No reviews yet</h3>
                       <p className="text-muted-foreground">
                         Be the first to review this seller!
                       </p>
                     </div>
                   ) : (
                     <div className="space-y-6">
-                      {reviews.map((review, index) => (
+                      {safeReviews.map((review, index) => (
                         <motion.div
                           key={review.id}
                           initial={{ opacity: 0, y: 20 }}
@@ -434,12 +444,12 @@ export default function SellerReviewsPage() {
                                   {formatDate(review.created_at)}
                                 </span>
                               </div>
-                              <p className="text-muted-foreground leading-relaxed">
+                              <p className="leading-relaxed text-muted-foreground">
                                 {review.comment}
                               </p>
                             </div>
                           </div>
-                          {index < reviews.length - 1 && (
+                          {index < safeReviews.length - 1 && (
                             <Separator className="my-4" />
                           )}
                         </motion.div>
