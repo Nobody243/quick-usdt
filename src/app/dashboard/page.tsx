@@ -1,369 +1,210 @@
-"use client";
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { ArrowLeftRight, ArrowRight, Plus } from 'lucide-react'
 
-import { useState, useEffect } from 'react';
-import { useRequireAuth } from '@/lib/auth/routeGuard';
-import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
-import { UserProfileCard } from '@/components/dashboard/UserProfileCard';
-import { DashboardActions } from '@/components/dashboard/DashboardActions';
-import Loading from '@/components/ui/loading';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { toast } from 'sonner';
-import { 
-  User, 
-  Store, 
-  Shield, 
-  Settings,
-  TrendingUp,
-  Clock,
-  Plus,
-  Eye,
-  CheckCircle,
-  AlertCircle
-} from 'lucide-react';
-import { motion } from 'framer-motion';
-import ProfileSwitch from '@/components/profile/ProfileSwitch';
-import KYCForm from '@/components/kyc/KYCForm';
+import { requireUser } from '@/lib/auth'
+import { getStore } from '@/lib/data'
+import { availableActions } from '@/lib/data/rules'
+import { FIAT, formatCompact, formatFiat } from '@/lib/format'
+import { EmptyState } from '@/components/shared/empty-state'
+import { PageHeader } from '@/components/shared/page-header'
+import { Stat } from '@/components/shared/stat'
+import { TradeList } from '@/components/trades/trade-list'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 
-export default function DashboardPage() {
-  const { user, loading: authLoading } = useRequireAuth();
-  const [profile, setProfile] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'overview' | 'kyc' | 'settings'>('overview');
+export const metadata: Metadata = { title: 'Dashboard' }
 
-  useEffect(() => {
-    if (user) {
-      fetchProfile();
-    }
-  }, [user]);
+const KYC_LABEL = {
+  none: { label: 'Not verified', variant: 'outline' },
+  pending: { label: 'Verification pending', variant: 'warn' },
+  approved: { label: 'Verified seller', variant: 'accent' },
+  rejected: { label: 'Verification rejected', variant: 'sell' },
+} as const
 
-  const fetchProfile = async () => {
-    try {
-      const response = await fetch('/api/user/profile');
-      const result = await response.json();
-      
-      if (result.success) {
-        setProfile(result.data);
-      } else {
-        toast.error('Failed to load profile');
-      }
-    } catch (error) {
-      console.error('Error fetching profile:', error);
-      toast.error('Failed to load profile');
-    } finally {
-      setLoading(false);
-    }
-  };
+export default async function DashboardPage() {
+  const user = await requireUser('/dashboard')
+  const store = getStore()
+  const isSeller = user.role === 'seller'
 
-  const handleProfileChange = () => {
-    fetchProfile();
-  };
+  const [trades, myAds] = await Promise.all([
+    store.listMyTrades(),
+    isSeller ? store.listMyAds() : Promise.resolve([]),
+  ])
 
-  const handleKYCSubmitted = () => {
-    fetchProfile();
-    setActiveTab('overview');
-    toast.success('KYC submitted successfully! You will be notified once verified.');
-  };
-
-  if (authLoading || loading || !user) {
-    return <Loading />;
-  }
-
-  const isVerifiedSeller = profile?.role === 'seller' && profile?.kyc_status === 'verified';
-  const canBecomeSeller = profile?.role === 'buyer' && profile?.kyc_status !== 'verified';
-  const kycPending = profile?.kyc_status === 'pending';
-
-  // KYC Status Alert
-  const getKYCAlert = () => {
-    if (profile?.kyc_status === 'pending') {
-      return (
-        <Card className="border-yellow-200 bg-yellow-50">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <Clock className="w-5 h-5 text-yellow-600" />
-              <div>
-                <p className="font-medium text-yellow-900">KYC Verification Pending</p>
-                <p className="text-sm text-yellow-700">
-                  Your documents are being reviewed. You'll be notified once approved (1-3 business days).
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      );
-    }
-
-    if (profile?.kyc_status === 'rejected') {
-      return (
-        <Card className="border-red-200 bg-red-50">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <AlertCircle className="w-5 h-5 text-red-600" />
-              <div className="flex-1">
-                <p className="font-medium text-red-900">KYC Verification Rejected</p>
-                <p className="text-sm text-red-700">
-                  Please contact support or resubmit your verification documents.
-                </p>
-              </div>
-              <Button 
-                size="sm" 
-                variant="outline"
-                onClick={() => setActiveTab('kyc')}
-                className="border-red-300 text-red-700 hover:bg-red-100"
-              >
-                Resubmit
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      );
-    }
-
-    if (canBecomeSeller) {
-      return (
-        <Card className="border-blue-200 bg-blue-50">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <Shield className="w-5 h-5 text-blue-600" />
-              <div className="flex-1">
-                <p className="font-medium text-blue-900">Become a Verified Seller</p>
-                <p className="text-sm text-blue-700">
-                  Complete KYC verification to unlock seller features and start posting USDT ads.
-                </p>
-              </div>
-              <Button 
-                size="sm"
-                onClick={() => setActiveTab('kyc')}
-                className="bg-blue-600 hover:bg-blue-700"
-              >
-                Start KYC
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      );
-    }
-
-    return null;
-  };
+  const open = trades.filter(
+    (t) => t.status === 'pending' || t.status === 'paid'
+  )
+  const needsAction = open.filter((t) =>
+    availableActions(t, user.id).some((action) => action !== 'cancel')
+  )
+  const completed = trades.filter((t) => t.status === 'released')
+  const volume = completed.reduce((sum, t) => sum + t.amount * t.price, 0)
+  const activeAds = myAds.filter((ad) => ad.status === 'active')
+  const kyc = KYC_LABEL[user.kyc_status]
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        {/* Enhanced Header with KYC Status */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-          <div>
-            <h1 className="text-3xl font-bold">Dashboard</h1>
-            <p className="text-muted-foreground">
-              Welcome back, {profile?.full_name || user.email}
-            </p>
-          </div>
-          
-          <div className="flex items-center gap-2">
-            <Badge variant={isVerifiedSeller ? 'default' : 'outline'} className="px-3 py-1">
-              {isVerifiedSeller ? (
-                <>
-                  <CheckCircle className="w-4 h-4 mr-1" />
-                  Verified Seller
-                </>
-              ) : kycPending ? (
-                <>
-                  <Clock className="w-4 h-4 mr-1" />
-                  KYC Pending
-                </>
-              ) : (
-                <>
-                  <User className="w-4 h-4 mr-1" />
-                  Buyer Account
-                </>
-              )}
-            </Badge>
-          </div>
-        </div>
-
-        {/* KYC Status Alert */}
-        {getKYCAlert() && (
-          <div className="mb-6">
-            {getKYCAlert()}
-          </div>
-        )}
-
-        {/* Navigation Tabs */}
-        <div className="flex gap-2 border-b mb-6">
-          <Button
-            variant={activeTab === 'overview' ? 'default' : 'ghost'}
-            onClick={() => setActiveTab('overview')}
-            className="rounded-b-none"
-          >
-            <TrendingUp className="w-4 h-4 mr-2" />
-            Overview
-          </Button>
-          
-          {(canBecomeSeller || kycPending || profile?.kyc_status === 'rejected') && (
-            <Button
-              variant={activeTab === 'kyc' ? 'default' : 'ghost'}
-              onClick={() => setActiveTab('kyc')}
-              className="rounded-b-none"
-            >
-              <Shield className="w-4 h-4 mr-2" />
-              KYC Verification
-              {kycPending && (
-                <Badge variant="outline" className="ml-2 px-1 py-0 text-xs">
-                  Pending
-                </Badge>
-              )}
+    <div className="container grid gap-8 py-10">
+      <PageHeader
+        eyebrow="Dashboard"
+        title={`Welcome back, ${user.full_name ?? user.username}`}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="capitalize">{user.role} account</span>
+            <Badge variant={kyc.variant}>{kyc.label}</Badge>
+          </span>
+        }
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link href="/marketplace">Browse offers</Link>
             </Button>
+            {isSeller ? (
+              <Button asChild>
+                <Link href="/seller/ads/new">
+                  <Plus />
+                  New offer
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
+
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
+        <Stat
+          className="bg-card p-5"
+          label="Open trades"
+          value={open.length}
+          hint={
+            needsAction.length > 0
+              ? `${needsAction.length} waiting on you`
+              : 'Nothing waiting on you'
+          }
+        />
+        <Stat
+          className="bg-card p-5"
+          label="Completed"
+          value={completed.length}
+          hint="In your recent history"
+        />
+        <Stat
+          className="bg-card p-5"
+          label="Volume"
+          value={formatCompact(volume)}
+          unit={FIAT}
+          hint={`${formatFiat(volume)} ${FIAT} settled`}
+        />
+        {isSeller ? (
+          <Stat
+            className="bg-card p-5"
+            label="Active offers"
+            value={activeAds.length}
+            hint={`${myAds.length - activeAds.length} paused`}
+          />
+        ) : (
+          <Stat
+            className="bg-card p-5"
+            label="Rating"
+            value={user.rating ? user.rating.toFixed(1) : '–'}
+            unit="/ 5"
+            hint={`${user.review_count} reviews`}
+          />
+        )}
+      </dl>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
+        <section className="grid gap-3" aria-labelledby="recent-trades">
+          <div className="flex items-center justify-between gap-4">
+            <h2 id="recent-trades" className="text-lg font-semibold">
+              Recent trades
+            </h2>
+            {trades.length > 0 ? (
+              <Button asChild variant="link" size="sm">
+                <Link href="/trades">
+                  All trades
+                  <ArrowRight />
+                </Link>
+              </Button>
+            ) : null}
+          </div>
+          {trades.length > 0 ? (
+            <TradeList trades={trades.slice(0, 5)} userId={user.id} />
+          ) : (
+            <EmptyState
+              icon={ArrowLeftRight}
+              title="No trades yet"
+              description="Open your first trade from any offer in the marketplace."
+              action={
+                <Button asChild>
+                  <Link href="/marketplace">Browse offers</Link>
+                </Button>
+              }
+            />
           )}
-          
-          <Button
-            variant={activeTab === 'settings' ? 'default' : 'ghost'}
-            onClick={() => setActiveTab('settings')}
-            className="rounded-b-none"
-          >
-            <Settings className="w-4 h-4 mr-2" />
-            Settings
-          </Button>
-        </div>
+        </section>
 
-        {/* Tab Content */}
-        <motion.div
-          key={activeTab}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-        >
-          {activeTab === 'overview' && (
-            <>
-              {/* Original Dashboard Layout with Profile Switch */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 mb-8">
-                <div className="lg:col-span-1 order-2 lg:order-1">
-                  <UserProfileCard user={user} />
-                </div>
-                <div className="lg:col-span-2 order-1 lg:order-2">
-                  <DashboardActions />
-                </div>
-              </div>
-
-              {/* Profile Switch Component */}
-              <div className="mb-8">
-                <ProfileSwitch 
-                  currentProfile={profile} 
-                  onProfileChange={handleProfileChange}
-                />
-              </div>
-            </>
+        <aside className="grid gap-4">
+          {isSeller ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Your offers</CardTitle>
+                <CardDescription>
+                  {activeAds.length} active, {myAds.length - activeAds.length}{' '}
+                  paused
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-2">
+                <Button asChild variant="secondary">
+                  <Link href="/seller/ads">Manage offers</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle>Want to post offers?</CardTitle>
+                <CardDescription>
+                  Sellers set their own price and limits. Posting requires
+                  identity verification.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button asChild variant="secondary" className="w-full">
+                  <Link href="/kyc">
+                    {user.kyc_status === 'pending'
+                      ? 'Check verification status'
+                      : 'Become a seller'}
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
           )}
-
-          {activeTab === 'kyc' && (canBecomeSeller || kycPending || profile?.kyc_status === 'rejected') && (
-            <div className="max-w-4xl">
-              <KYCForm
-                userRole={profile?.role || 'buyer'}
-                kycStatus={profile?.kyc_status || 'not_submitted'}
-                onKYCSubmitted={handleKYCSubmitted}
-              />
-            </div>
-          )}
-
-          {activeTab === 'settings' && (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
-              <div className="lg:col-span-1">
-                <UserProfileCard user={user} />
-              </div>
-              <div className="lg:col-span-2">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Settings className="w-5 h-5" />
-                      Account Settings
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-sm font-medium">Full Name</label>
-                        <p className="text-muted-foreground">{profile?.full_name || 'Not set'}</p>
-                      </div>
-                      <div>
-                        <label className="text-sm font-medium">Email</label>
-                        <p className="text-muted-foreground">{profile?.email || user.email}</p>
-                      </div>
-                      <div>
-                        <label className="text-sm font-medium">Phone</label>
-                        <p className="text-muted-foreground">{profile?.phone || 'Not set'}</p>
-                      </div>
-                      <div>
-                        <label className="text-sm font-medium">Account Type</label>
-                        <p className="text-muted-foreground capitalize">{profile?.role || 'buyer'}</p>
-                      </div>
-                    </div>
-                    
-                    <Separator />
-                    
-                    <div className="flex gap-2">
-                      <Button variant="outline">
-                        <Settings className="w-4 h-4 mr-2" />
-                        Edit Profile
-                      </Button>
-                      <Button variant="outline">
-                        <Shield className="w-4 h-4 mr-2" />
-                        Security Settings
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-          )}
-        </motion.div>
-
-        {/* Quick Actions Bar */}
-        {activeTab === 'overview' && (
-          <Card className="bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200 mt-8">
-            <CardContent className="p-6">
-              <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-                <div>
-                  <h3 className="font-semibold">Ready to start trading?</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {isVerifiedSeller 
-                      ? 'Create your first USDT advertisement and start selling'
-                      : 'Browse verified sellers and start buying USDT'}
-                  </p>
-                </div>
-                
-                <div className="flex gap-2">
-                  {isVerifiedSeller ? (
-                    <>
-                      <Button>
-                        <Plus className="w-4 h-4 mr-2" />
-                        Create Ad
-                      </Button>
-                      <Button variant="outline">
-                        <TrendingUp className="w-4 h-4 mr-2" />
-                        View Analytics
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Button>
-                        <Eye className="w-4 h-4 mr-2" />
-                        Browse Sellers
-                      </Button>
-                      {canBecomeSeller && (
-                        <Button variant="outline" onClick={() => setActiveTab('kyc')}>
-                          <Shield className="w-4 h-4 mr-2" />
-                          Complete KYC
-                        </Button>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Public profile</CardTitle>
+              <CardDescription>
+                What other traders see before they trade with you.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+              <Button asChild variant="outline">
+                <Link href={`/traders/${user.id}`}>View profile</Link>
+              </Button>
+              <Button asChild variant="ghost">
+                <Link href="/profile">Edit profile</Link>
+              </Button>
             </CardContent>
           </Card>
-        )}
+        </aside>
       </div>
     </div>
-  );
+  )
 }

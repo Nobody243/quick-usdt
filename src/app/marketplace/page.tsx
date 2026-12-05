@@ -1,130 +1,98 @@
-"use client";
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { SearchX } from 'lucide-react'
 
-import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { useRequireAuth } from '@/lib/auth/routeGuard';
-import { Loading } from '@/components/ui/loading';
-import MarketplaceHeader from '@/components/marketplace/MarketplaceHeader';
-import MarketplaceFilters from '@/components/marketplace/MarketplaceFilters';
-import AdCard from '@/components/marketplace/AdCard';
-import MarketplaceStates from '@/components/marketplace/MarketplaceStates';
-import PremiumStyles from '@/components/marketplace/PremiumStyles';
+import { isDemoMode } from '@/lib/config'
+import { PAYMENT_METHOD_IDS, type PaymentMethodId } from '@/lib/constants'
+import { getStore } from '@/lib/data'
+import type { AdSort } from '@/lib/data/types'
+import {
+  MarketplaceFilters,
+  type MarketplaceQuery,
+} from '@/components/ads/marketplace-filters'
+import { OffersList } from '@/components/ads/offers-table'
+import { EmptyState } from '@/components/shared/empty-state'
+import { PageHeader } from '@/components/shared/page-header'
+import { Button } from '@/components/ui/button'
 
-interface Ad {
-  id: string;
-  title: string;
-  description: string;
-  type: 'buy' | 'sell';
-  // Support both old and new schema columns
-  amount: number; // USDT amount (old schema)
-  price: number; // Price per USDT (old schema)
-  usdt_amount?: number; // USDT amount (new schema)
-  price_usd?: number; // Price per USDT (new schema)
-  min_order?: number; // Minimum order (new schema)
-  max_order?: number; // Maximum order (new schema)
-  payment_methods?: string[]; // Payment methods (new schema)
-  is_premium?: boolean; // Premium ads
-  created_at: string;
-  seller_id: string;
-  seller?: {
-    id: string;
-    full_name: string;
-    avatar_url?: string;
-    rating: number;
-    total_trades: number;
-    successful_trades: number;
-    verified: boolean;
-    trading_since: string;
-  };
-  user_profiles?: {
-    id: string;
-    full_name: string;
-    avatar_url?: string;
-    rating: number;
-    total_trades: number;
-    successful_trades: number;
-    verified: boolean;
-    trading_since: string;
-  };
+export const metadata: Metadata = {
+  title: 'Marketplace',
+  description: 'Browse peer-to-peer offers to buy and sell USDT.',
 }
 
-export default function MarketplacePage() {
-  const { user, loading: authLoading } = useRequireAuth();
-  const [ads, setAds] = useState<Ad[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'all' | 'buy' | 'sell'>('all');
-  const [page, setPage] = useState(1);
+const SORTS: AdSort[] = ['best_price', 'rating', 'amount', 'newest']
 
-  useEffect(() => {
-    if (user) {
-      fetchAds();
-    }
-  }, [user, search, filter, page]);
+type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
-  const fetchAds = async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams({
-        limit: '12',
-        ...(filter !== 'all' && { type: filter })
-      });
+function first(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value
+}
 
-      const response = await fetch(`/api/ads?${params}`);
-      const data = await response.json();
-
-      if (response.ok && data.success) {
-        setAds(data.data || []);
-      } else {
-        console.error('Failed to fetch ads:', data.error);
-        setAds([]);
-      }
-    } catch (error) {
-      console.error('Error fetching ads:', error);
-      setAds([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (authLoading || !user) {
-    return <Loading />;
+/** Normalises untrusted query params into a known-good filter state. */
+function parseQuery(params: Awaited<SearchParams>): MarketplaceQuery {
+  const method = first(params.method) ?? ''
+  const sort = first(params.sort) ?? ''
+  const amount = Number(first(params.amount))
+  return {
+    side: first(params.side) === 'sell' ? 'sell' : 'buy',
+    method: (PAYMENT_METHOD_IDS as string[]).includes(method) ? method : 'all',
+    amount: Number.isFinite(amount) && amount > 0 ? String(amount) : '',
+    sort: (SORTS as string[]).includes(sort) ? sort : 'best_price',
   }
+}
+
+export default async function MarketplacePage({
+  searchParams,
+}: {
+  searchParams: SearchParams
+}) {
+  const query = parseQuery(await searchParams)
+
+  const ads = await getStore().listAds({
+    // A visitor who wants to buy needs offers that sell, and vice versa.
+    type: query.side === 'buy' ? 'sell' : 'buy',
+    paymentMethod:
+      query.method === 'all' ? undefined : (query.method as PaymentMethodId),
+    amount: query.amount ? Number(query.amount) : undefined,
+    sort: query.sort as AdSort,
+  })
 
   return (
-    <div className="min-h-screen bg-background">
-      <PremiumStyles />
-      
-      <div className="container px-4 py-6 mx-auto sm:px-6 lg:px-8 sm:py-8">
-        <MarketplaceHeader />
-        
-        <MarketplaceFilters 
-          search={search}
-          setSearch={setSearch}
-          filter={filter}
-          setFilter={setFilter}
-        />
+    <div className="container grid gap-6 py-10">
+      <PageHeader
+        eyebrow="Marketplace"
+        title={query.side === 'buy' ? 'Buy USDT' : 'Sell USDT'}
+        description={
+          query.side === 'buy'
+            ? 'Sample offers from sellers of USDT, cheapest first.'
+            : 'Sample offers from traders looking to buy USDT.'
+        }
+      />
 
-        <MarketplaceStates 
-          loading={loading}
-          hasAds={ads.length > 0}
-          search={search}
-          filter={filter}
-        />
+      <MarketplaceFilters query={query} />
 
-        {!loading && ads.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6"
-          >
-            {ads.map((ad, index) => (
-              <AdCard key={ad.id} ad={ad} index={index} />
-            ))}
-          </motion.div>
-        )}
-      </div>
+      <p className="text-sm text-muted-foreground" role="status">
+        <span className="num text-foreground">{ads.length}</span>{' '}
+        {ads.length === 1 ? 'offer' : 'offers'}
+        {isDemoMode ? ' · fictional sample data' : ''}
+      </p>
+
+      {ads.length > 0 ? (
+        <OffersList ads={ads} />
+      ) : (
+        <EmptyState
+          icon={SearchX}
+          title="No offers match these filters"
+          description="Try a different amount or payment method, or clear the filters to see everything."
+          action={
+            <Button asChild variant="outline">
+              <Link href={`/marketplace?side=${query.side}`}>
+                Clear filters
+              </Link>
+            </Button>
+          }
+        />
+      )}
     </div>
-  );
+  )
 }

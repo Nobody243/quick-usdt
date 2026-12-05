@@ -1,47 +1,67 @@
-import type { Metadata } from 'next'
-import './globals.css'
+import type { Metadata, Viewport } from 'next'
+import { GeistMono } from 'geist/font/mono'
+import { GeistSans } from 'geist/font/sans'
+
+import { siteUrl } from '@/lib/config'
+import { DemoBanner } from '@/components/layout/demo-banner'
+import { SiteFooter } from '@/components/layout/site-footer'
+import { SiteHeader } from '@/components/layout/site-header'
 import { ThemeProvider } from '@/components/layout/theme-provider'
-import NavBar from '@/components/layout/NavBar'
-import { Footer } from '@/components/layout/footer'
-import { Toaster } from 'sonner'
+import { Toaster } from '@/components/ui/sonner'
+import { TooltipProvider } from '@/components/ui/tooltip'
+
+import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'QuickUSDT - Secure P2P USDT Trading',
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: 'Quick USDT: peer-to-peer USDT marketplace (demo)',
+    template: '%s · Quick USDT',
+  },
   description:
-    'A secure, peer-to-peer USDT trading marketplace with KYC verification, role-based system, and comprehensive buyer-seller profiles.',
-  keywords: [
-    'USDT',
-    'cryptocurrency',
-    'peer-to-peer',
-    'trading',
-    'marketplace',
-    'P2P',
-    'KYC',
-    'verification',
-    'secure trading'
+    'A peer-to-peer USDT marketplace interface built with Next.js and Supabase. Portfolio project running on fictional sample data; no real funds are handled.',
+}
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#0d0f12' },
+    { media: '(prefers-color-scheme: light)', color: '#faf9f7' },
   ],
 }
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode
-}>) {
+}) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="antialiased">
+    <html
+      lang="en"
+      className={`${GeistSans.variable} ${GeistMono.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="flex min-h-dvh flex-col font-sans">
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="dark"
           enableSystem
           disableTransitionOnChange
         >
-          <div className="relative flex min-h-screen flex-col">
-            <NavBar />
-            <main className="flex-1">{children}</main>
-            <Footer />
-          </div>
-          <Toaster />
+          <TooltipProvider delayDuration={200}>
+            <a
+              href="#main"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+            >
+              Skip to content
+            </a>
+            <DemoBanner />
+            <SiteHeader />
+            <main id="main" className="flex flex-1 flex-col">
+              {children}
+            </main>
+            <SiteFooter />
+            <Toaster />
+          </TooltipProvider>
         </ThemeProvider>
       </body>
     </html>
