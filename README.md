@@ -40,9 +40,9 @@ reviewed.
 
 ## Screenshots
 
-| Home | Marketplace | Offer |
-| --- | --- | --- |
-| ![Home](docs/screenshots/home.jpg) | ![Marketplace](docs/screenshots/marketplace.jpg) | ![Offer detail](docs/screenshots/offer.jpg) |
+| Home | Trade walkthrough | Marketplace | Offer |
+| --- | --- | --- | --- |
+| ![Home](docs/screenshots/home.jpg) | ![Scroll walkthrough of a trade](docs/screenshots/walkthrough.jpg) | ![Marketplace](docs/screenshots/marketplace.jpg) | ![Offer detail](docs/screenshots/offer.jpg) |
 
 ## Demo mode
 
