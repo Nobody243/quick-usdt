@@ -79,6 +79,11 @@ export function SiteFooter() {
           </a>
         </div>
       </div>
+      <div aria-hidden className="overflow-hidden">
+        <p className="display -mb-[0.12em] select-none whitespace-nowrap text-center text-[19.5vw] leading-[0.8] tracking-[-0.065em] text-foreground/[0.06]">
+          Quick USDT
+        </p>
+      </div>
     </footer>
   )
 }

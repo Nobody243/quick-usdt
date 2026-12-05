@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { getSessionUser } from '@/lib/auth'
 import { isDemoMode } from '@/lib/config'
 import { Button } from '@/components/ui/button'
+import { LocalTime } from './local-time'
 import { Logo } from './logo'
 import { MainNav } from './main-nav'
 import { MobileNav } from './mobile-nav'
@@ -24,9 +25,21 @@ export async function SiteHeader() {
     : PUBLIC_LINKS
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background">
-      <div className="container flex h-14 items-center gap-6">
+    <header className="sticky top-0 z-40 border-b border-transparent bg-background/80 backdrop-blur-md">
+      <div className="container flex h-14 items-center gap-8">
         <Logo />
+        <dl className="hidden gap-10 text-xs leading-tight xl:flex">
+          <div>
+            <dt className="text-muted-foreground">Market:</dt>
+            <dd>USDT / PKR, peer to peer</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Based in:</dt>
+            <dd>
+              Pakistan (<LocalTime />)
+            </dd>
+          </div>
+        </dl>
         <MainNav links={links} />
         <div className="ml-auto flex items-center gap-1.5">
           <ThemeToggle />

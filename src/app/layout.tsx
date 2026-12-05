@@ -1,16 +1,23 @@
 import type { Metadata, Viewport } from 'next'
 import { GeistMono } from 'geist/font/mono'
-import { GeistSans } from 'geist/font/sans'
+import { Inter_Tight } from 'next/font/google'
 
 import { siteUrl } from '@/lib/config'
 import { DemoBanner } from '@/components/layout/demo-banner'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
+import { SmoothScroll } from '@/components/layout/smooth-scroll'
 import { ThemeProvider } from '@/components/layout/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
 import './globals.css'
+
+const sans = Inter_Tight({
+  subsets: ['latin'],
+  variable: '--font-geist-sans',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -24,7 +31,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0d0f12' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a0a0b' },
     { media: '(prefers-color-scheme: light)', color: '#faf9f7' },
   ],
 }
@@ -37,10 +44,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable}`}
+      className={`${sans.variable} ${GeistMono.variable}`}
       suppressHydrationWarning
     >
       <body className="flex min-h-dvh flex-col font-sans">
+        <noscript>
+          <style>{'.reveal{opacity:1!important;transform:none!important}'}</style>
+        </noscript>
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
@@ -54,6 +64,7 @@ export default function RootLayout({
             >
               Skip to content
             </a>
+            <SmoothScroll />
             <DemoBanner />
             <SiteHeader />
             <main id="main" className="flex flex-1 flex-col">
