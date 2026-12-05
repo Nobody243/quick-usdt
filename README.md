@@ -35,14 +35,14 @@ reviewed.
   Server Actions
 - TypeScript, [Zod](https://zod.dev) and React Hook Form
 - Tailwind CSS 3 with [shadcn/ui](https://ui.shadcn.com) components
-  (Radix primitives), Geist Sans and Geist Mono
+  (Radix primitives), Inter Tight and Geist Mono, Lenis smooth scrolling
 - [Supabase](https://supabase.com): Postgres, Auth and row level security
 
 ## Screenshots
 
 | Home | Marketplace | Offer |
 | --- | --- | --- |
-| ![Home](docs/screenshots/home.png) | ![Marketplace](docs/screenshots/marketplace.png) | ![Offer detail](docs/screenshots/offer.png) |
+| ![Home](docs/screenshots/home.jpg) | ![Marketplace](docs/screenshots/marketplace.jpg) | ![Offer detail](docs/screenshots/offer.jpg) |
 
 ## Demo mode
 
