@@ -286,15 +286,15 @@ html.lenis body {
   }
 }
 
-/* Opening counter on the first load of a visit. See components/home/intro.tsx. */
+/* Opening counter on the each load of the home page. See components/home/intro.tsx. */
 .q-intro {
   position: fixed;
   inset: 0;
   z-index: 200;
   display: grid;
   place-items: center;
-  background: hsl(var(--foreground));
-  color: hsl(var(--background));
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
   animation: q-intro-lift 0.85s cubic-bezier(0.76, 0, 0.24, 1) 1.6s forwards;
 }
 [data-intro='seen'] .q-intro {
@@ -351,7 +351,7 @@ html.lenis body {
   top: calc(100% - 1px);
   width: 100%;
   height: clamp(2.5rem, 8vw, 6rem);
-  fill: hsl(var(--foreground));
+  fill: hsl(var(--background));
 }
 @keyframes q-intro-lift {
   to {

@@ -2,17 +2,12 @@
 
 import { useEffect, useState, type CSSProperties } from 'react'
 
-const KEY = 'qusdt-intro'
-
-/** Runs before first paint, so a visitor who has seen the intro never sees it flash. */
-const SKIP = `try{if(sessionStorage.getItem("${KEY}"))document.documentElement.dataset.intro="seen"}catch(e){}`
-
 const DIGITS = Array.from({ length: 20 }, (_, i) => i % 10)
 
 /**
- * A short opening for the first page load of a visit: the best price rolls
+ * A short opening that plays each time the home page is loaded: the best price rolls
  * into place like a counter, then the panel lifts away. The animation is pure
- * CSS; the script only remembers that it has been shown.
+ * CSS; the script only removes it once it has finished.
  */
 export function Intro({
   price,
@@ -28,22 +23,17 @@ export function Intro({
 
   useEffect(() => {
     const root = document.documentElement
-    let seen = root.dataset.intro === 'seen'
-    try {
-      seen = seen || sessionStorage.getItem(KEY) === '1'
-      sessionStorage.setItem(KEY, '1')
-    } catch {
-      // Storage can be blocked; the intro then simply plays once per load.
-    }
-    const finish = () => {
-      root.dataset.intro = 'seen'
-      setDone(true)
-    }
-    const timer = window.setTimeout(finish, seen ? 0 : 2600)
-    return () => {
-      window.clearTimeout(timer)
-      root.dataset.intro = 'seen'
-    }
+    // Already played since this page was loaded: coming back to the home
+    // page from another page should not replay it. A refresh does.
+    const seen = root.dataset.intro === 'seen'
+    const timer = window.setTimeout(
+      () => {
+        root.dataset.intro = 'seen'
+        setDone(true)
+      },
+      seen ? 0 : 2600
+    )
+    return () => window.clearTimeout(timer)
   }, [])
 
   if (done) return null
@@ -52,8 +42,7 @@ export function Intro({
 
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: SKIP }} />
-      <div aria-hidden className="q-intro">
+      <div aria-hidden className="q-intro dark">
         <div className="q-intro-body">
           <p className="q-intro-label">
             <span>{pair}</span>
