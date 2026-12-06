@@ -22,9 +22,13 @@ import {
 import { SafeguardsBento } from '@/components/home/safeguards-bento'
 import { TradeTrack } from '@/components/home/trade-track'
 import { Reveal } from '@/components/motion/reveal'
+import { Curve } from '@/components/shared/curve'
 import { Stat } from '@/components/shared/stat'
 import { Button } from '@/components/ui/button'
 import { Marquee } from '@/components/ui/marquee'
+
+/** Fill for a curve that joins the always-dark trade flow band. */
+const DARK_BAND = 'dark fill-background dark:fill-card'
 
 function SectionHeading({
   index,
@@ -155,7 +159,7 @@ export default async function HomePage() {
 
       <section
         id="calculator"
-        className="relative scroll-mt-14 overflow-hidden border-b"
+        className="relative scroll-mt-14 overflow-hidden"
       >
         <div aria-hidden className="bg-grid absolute inset-0" />
         <div className="container relative py-20 lg:py-28">
@@ -169,6 +173,11 @@ export default async function HomePage() {
             <RateCalculator offers={calcOffers} isSample={isDemoMode} />
           </Reveal>
         </div>
+        <Curve
+          shape="sweep"
+          under="fill-background"
+          className={featured.length > 0 ? 'fill-muted/40' : DARK_BAND}
+        />
       </section>
 
       {featured.length > 0 ? (
@@ -202,12 +211,13 @@ export default async function HomePage() {
               ))}
             </OfferFan>
           </div>
+          <Curve className={DARK_BAND} />
         </section>
       ) : null}
 
       <section
         id="how-it-works"
-        className="dark scroll-mt-14 border-y bg-background text-foreground dark:bg-card"
+        className="dark scroll-mt-14 bg-background text-foreground dark:bg-card"
       >
         <div className="container py-20 lg:py-28">
           <SectionHeading
@@ -222,19 +232,20 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section
-        id="safeguards"
-        className="container scroll-mt-14 py-20 lg:py-28"
-      >
-        <SectionHeading
-          index="05"
-          eyebrow="Safeguards"
-          title="What keeps a trade honest."
-        />
-        <SafeguardsBento isSample={isDemoMode} />
+      <section id="safeguards" className="scroll-mt-14">
+        <Curve shape="sweep" hang mirror className={DARK_BAND} />
+        <div className="container py-16 lg:py-24">
+          <SectionHeading
+            index="05"
+            eyebrow="Safeguards"
+            title="What keeps a trade honest."
+          />
+          <SafeguardsBento isSample={isDemoMode} />
+        </div>
+        <Curve shape="sweep" className="fill-muted/30" />
       </section>
 
-      <section id="faq" className="scroll-mt-20 border-t bg-muted/30">
+      <section id="faq" className="scroll-mt-20 bg-muted/30">
         <div className="container grid gap-10 py-20 lg:grid-cols-[0.8fr_1.2fr] lg:py-28">
           <SectionHeading
             index="06"
@@ -244,6 +255,7 @@ export default async function HomePage() {
           />
           <Faq />
         </div>
+        <Curve className="fill-buy" />
       </section>
 
       <section className="relative overflow-hidden bg-buy text-background">
