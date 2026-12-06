@@ -44,6 +44,10 @@ reviewed.
 | --- | --- | --- | --- |
 | ![Home](docs/screenshots/home.jpg) | ![Scroll walkthrough of a trade](docs/screenshots/walkthrough.jpg) | ![Marketplace](docs/screenshots/marketplace.jpg) | ![Offer detail](docs/screenshots/offer.jpg) |
 
+| Rate calculator | Trade flow | Safeguards | Closing band |
+| --- | --- | --- | --- |
+| ![Rate calculator ranking offers for an amount](docs/screenshots/calculator.jpg) | ![Trade flow line scrubbed by scroll](docs/screenshots/trade-flow.jpg) | ![Safeguards grid](docs/screenshots/safeguards.jpg) | ![Closing call to action](docs/screenshots/closing.jpg) |
+
 ## Demo mode
 
 When `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are not
