@@ -48,6 +48,10 @@ reviewed.
 | --- | --- | --- | --- |
 | ![Rate calculator ranking offers for an amount](docs/screenshots/calculator.jpg) | ![Trade flow line scrubbed by scroll](docs/screenshots/trade-flow.jpg) | ![Safeguards grid](docs/screenshots/safeguards.jpg) | ![Closing call to action](docs/screenshots/closing.jpg) |
 
+| Intro | Dashboard | Trades | My offers |
+| --- | --- | --- | --- |
+| ![Opening animation: the best price rolling into place](docs/screenshots/intro.jpg) | ![Dashboard with the next step for the seller](docs/screenshots/dashboard.jpg) | ![Trades grouped by whose turn it is](docs/screenshots/trades.jpg) | ![Seller's offers as cards](docs/screenshots/my-offers.jpg) |
+
 ## Demo mode
 
 When `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are not
