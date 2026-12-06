@@ -122,7 +122,157 @@ html.lenis body {
   overflow: clip;
 }
 
+/* Order board: a faint sweep that runs down the rows every few seconds. */
+.book-scan {
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    hsl(var(--foreground) / 0.08),
+    transparent
+  );
+  animation: book-scan 7s ease-in-out infinite;
+}
+@keyframes book-scan {
+  0% {
+    opacity: 0;
+    transform: translateX(-60%);
+  }
+  4% {
+    opacity: 1;
+  }
+  9%,
+  100% {
+    opacity: 0;
+    transform: translateX(60%);
+  }
+}
+
+/* Featured offers: a fanned stack that spreads out as --p goes from 0 to 1. */
+@media (min-width: 768px) {
+  .offer-fan-card {
+    transform: translateX(calc((1 - var(--p, 1)) * var(--slot) * 62%))
+      translateY(calc((1 - var(--p, 1)) * var(--lift) * 30px))
+      rotate(calc((1 - var(--p, 1)) * var(--slot) * -7deg));
+    will-change: transform;
+  }
+}
+.offer-fan-tilt {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg))
+    rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.25s ease-out;
+}
+
+/* Trade flow: the fill and the marker follow --p. */
+.trade-track-fill {
+  transform: translateY(-50%) scaleX(var(--p, 1));
+}
+.trade-track-dot {
+  left: calc(var(--p, 1) * 100%);
+}
+
+/* Safeguard tiles: one small loop each. */
+.bento-stamp {
+  transform: rotate(-8deg);
+  animation: bento-stamp 5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes bento-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.7) rotate(-20deg);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-8deg);
+  }
+  16%,
+  90% {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+.bento-lock-open {
+  opacity: 0;
+  animation: bento-lock-open 5s ease-in-out infinite;
+}
+.bento-lock-shut {
+  animation: bento-lock-shut 5s ease-in-out infinite;
+}
+@keyframes bento-lock-open {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  38%,
+  92% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes bento-lock-shut {
+  0%,
+  30% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  38% {
+    opacity: 1;
+    transform: translateY(1px);
+  }
+  44%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+.bento-star {
+  color: hsl(var(--warn));
+  fill: hsl(var(--warn));
+  animation: bento-star 5s ease-in-out infinite;
+}
+@keyframes bento-star {
+  0% {
+    fill: transparent;
+    color: hsl(var(--input));
+    transform: scale(0.85);
+  }
+  10% {
+    fill: hsl(var(--warn));
+    color: hsl(var(--warn));
+    transform: scale(1.18);
+  }
+  16%,
+  88% {
+    fill: hsl(var(--warn));
+    color: hsl(var(--warn));
+    transform: none;
+  }
+  100% {
+    fill: transparent;
+    color: hsl(var(--input));
+    transform: scale(0.85);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .book-scan,
+  .bento-stamp,
+  .bento-lock-open,
+  .bento-lock-shut,
+  .bento-star {
+    animation: none !important;
+  }
   .reveal {
     opacity: 1;
     transform: none;

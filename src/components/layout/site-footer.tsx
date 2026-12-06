@@ -16,7 +16,7 @@ const columns = [
     title: 'Learn',
     links: [
       { href: '/#how-it-works', label: 'How it works' },
-      { href: '/#escrow', label: 'Trade flow' },
+      { href: '/#safeguards', label: 'Safeguards' },
       { href: '/#faq', label: 'FAQ' },
     ],
   },
