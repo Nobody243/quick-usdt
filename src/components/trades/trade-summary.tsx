@@ -62,14 +62,14 @@ export function describeTrade(trade: TradeDetail, userId: string) {
 
 export function TradeSteps({ done }: { done: number }) {
   return (
-    <ol className="flex items-center gap-2 sm:gap-3">
+    <ol className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3">
       {STEPS.map((step, index) => (
         <li key={step} className="flex items-center gap-2 sm:gap-3">
           {index > 0 ? (
             <span
               aria-hidden
               className={cn(
-                'h-px w-5 sm:w-10',
+                'hidden h-px w-5 min-[360px]:block sm:w-10',
                 index < done ? 'bg-buy' : 'bg-border'
               )}
             />

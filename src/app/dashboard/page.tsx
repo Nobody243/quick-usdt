@@ -147,7 +147,7 @@ export default async function DashboardPage() {
   ]
 
   return (
-    <div className="container grid max-w-5xl gap-12 py-10 sm:py-14">
+    <div className="container grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-12 py-10 sm:py-14">
       <header className="grid gap-3">
         <p className="eyebrow">Dashboard</p>
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">

@@ -62,7 +62,7 @@ export default async function TradesPage() {
         : `${open.length} open, ${yours.length} waiting on you.`
 
   return (
-    <div className="container grid max-w-5xl gap-12 py-10 sm:py-14">
+    <div className="container grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-12 py-10 sm:py-14">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="grid gap-3">
           <p className="eyebrow">Trades</p>

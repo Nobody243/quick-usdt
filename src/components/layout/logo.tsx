@@ -18,7 +18,7 @@ export function Logo({ className }: { className?: string }) {
       >
         $
       </span>
-      <span className="text-[17px] font-medium tracking-[-0.04em]">
+      <span className="whitespace-nowrap text-[17px] font-medium tracking-[-0.04em]">
         Quick USDT
       </span>
     </Link>
