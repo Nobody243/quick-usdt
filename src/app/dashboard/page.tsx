@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import {
   ArrowRight,
-  Check,
   Clock,
   Plus,
   Search,
@@ -15,8 +14,6 @@ import { requireUser } from '@/lib/auth'
 import { isDemoMode } from '@/lib/config'
 import { paymentMethodLabel } from '@/lib/constants'
 import { getStore } from '@/lib/data'
-import { availableActions } from '@/lib/data/rules'
-import type { TradeDetail } from '@/lib/data/types'
 import {
   FIAT,
   formatCompact,
@@ -27,6 +24,7 @@ import {
 } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { TradeList } from '@/components/trades/trade-list'
+import { describeTrade, TradeSteps } from '@/components/trades/trade-summary'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -38,99 +36,6 @@ const KYC_LABEL = {
   approved: { label: 'Verified seller', variant: 'accent' },
   rejected: { label: 'Verification rejected', variant: 'sell' },
 } as const
-
-const STEPS = ['Opened', 'Paid', 'Released']
-
-/** Where a trade stands, in words, from the signed-in user's side. */
-function describe(trade: TradeDetail, userId: string) {
-  const isBuyer = trade.buyer_id === userId
-  const other = isBuyer ? trade.seller : trade.buyer
-  const name = other.full_name ?? other.username
-  const fiat = `${formatFiat(trade.amount * trade.price)} ${FIAT}`
-  const method = paymentMethodLabel(trade.payment_method)
-  const mine = availableActions(trade, userId).some(
-    (action) => action !== 'cancel'
-  )
-
-  if (trade.status === 'pending') {
-    return isBuyer
-      ? {
-          mine,
-          name,
-          headline: `Pay ${name} ${fiat}`,
-          detail: `Send it by ${method}, then mark the trade as paid.`,
-          short: 'Your turn: pay, then mark it paid',
-          cta: 'Go to payment step',
-        }
-      : {
-          mine,
-          name,
-          headline: `Waiting for ${name} to pay`,
-          detail: `They owe you ${fiat} by ${method}. Nothing for you to do yet.`,
-          short: 'Waiting for the buyer to pay',
-          cta: 'View trade',
-        }
-  }
-  return isBuyer
-    ? {
-        mine,
-        name,
-        headline: `Waiting for ${name} to release`,
-        detail: `You marked ${fiat} as paid. The seller confirms it and releases your USDT.`,
-        short: 'Waiting for the seller to release',
-        cta: 'View trade',
-      }
-    : {
-        mine,
-        name,
-        headline: `Confirm ${fiat} from ${name}`,
-        detail: `Check that the ${method} payment arrived, then release the USDT.`,
-        short: 'Your turn: confirm and release',
-        cta: 'Review and release',
-      }
-}
-
-function Steps({ done }: { done: number }) {
-  return (
-    <ol className="flex items-center gap-2 sm:gap-3">
-      {STEPS.map((step, index) => (
-        <li key={step} className="flex items-center gap-2 sm:gap-3">
-          {index > 0 ? (
-            <span
-              aria-hidden
-              className={cn(
-                'h-px w-5 sm:w-10',
-                index < done ? 'bg-buy' : 'bg-border'
-              )}
-            />
-          ) : null}
-          <span
-            className={cn(
-              'grid size-6 shrink-0 place-items-center rounded-full border font-mono text-[11px]',
-              index < done && 'border-buy bg-buy text-background',
-              index === done && 'border-foreground',
-              index > done && 'text-muted-foreground'
-            )}
-          >
-            {index < done ? (
-              <Check aria-hidden className="size-3.5" />
-            ) : (
-              index + 1
-            )}
-          </span>
-          <span
-            className={cn(
-              'text-xs sm:text-sm',
-              index === done ? 'font-medium' : 'text-muted-foreground'
-            )}
-          >
-            {step}
-          </span>
-        </li>
-      ))}
-    </ol>
-  )
-}
 
 function Shortcut({
   href,
@@ -203,7 +108,7 @@ export default async function DashboardPage() {
 
   const open = trades
     .filter((t) => t.status === 'pending' || t.status === 'paid')
-    .map((trade) => ({ trade, info: describe(trade, user.id) }))
+    .map((trade) => ({ trade, info: describeTrade(trade, user.id) }))
     // Trades waiting on this user come first.
     .sort((a, b) => Number(b.info.mine) - Number(a.info.mine))
   const needsAction = open.filter((item) => item.info.mine)
@@ -316,7 +221,7 @@ export default async function DashboardPage() {
               </div>
             </dl>
             <div className="flex flex-wrap items-center justify-between gap-5">
-              <Steps done={focus.trade.status === 'pending' ? 1 : 2} />
+              <TradeSteps done={focus.trade.status === 'pending' ? 1 : 2} />
               <Button asChild size="lg">
                 <Link href={`/trades/${focus.trade.id}`}>
                   {focus.info.cta}
