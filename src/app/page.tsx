@@ -11,6 +11,7 @@ import { FIAT, formatCompact, formatPrice, formatUsdt } from '@/lib/format'
 import { takerVerb } from '@/components/ads/offer-action'
 import { OfferCard } from '@/components/ads/offer-card'
 import { Faq } from '@/components/home/faq'
+import { Intro } from '@/components/home/intro'
 import { FlyHero, type FlyOffer } from '@/components/home/fly-hero'
 import { MarketTicker } from '@/components/home/market-ticker'
 import { OfferFan } from '@/components/home/offer-fan'
@@ -90,6 +91,13 @@ export default async function HomePage() {
 
   return (
     <>
+      {summary.bestBuy !== null ? (
+        <Intro
+          price={formatPrice(summary.bestBuy)}
+          pair={`USDT / ${FIAT}`}
+          isSample={isDemoMode}
+        />
+      ) : null}
       <FlyHero
         offers={flight}
         total={ads.length}

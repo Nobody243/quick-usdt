@@ -285,3 +285,95 @@ html.lenis body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Opening counter on the first load of a visit. See components/home/intro.tsx. */
+.q-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: hsl(var(--foreground));
+  color: hsl(var(--background));
+  animation: q-intro-lift 0.85s cubic-bezier(0.76, 0, 0.24, 1) 1.6s forwards;
+}
+[data-intro='seen'] .q-intro {
+  display: none;
+}
+.q-intro-body {
+  display: grid;
+  width: min(88vw, 46rem);
+  gap: clamp(0.75rem, 2vw, 1.25rem);
+}
+.q-intro-label,
+.q-intro-brand {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.q-intro-price {
+  display: flex;
+  justify-content: center;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: clamp(3.5rem, 19vw, 11rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.q-intro-digit {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+}
+.q-intro-digit > span {
+  display: block;
+  animation: q-intro-roll 1.15s cubic-bezier(0.2, 0.85, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+.q-intro-digit > span > span {
+  display: block;
+  height: 1em;
+}
+.q-intro-bar {
+  height: 2px;
+  transform-origin: left;
+  background: hsl(var(--buy));
+  animation: q-intro-bar 1.35s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.q-intro-edge {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% - 1px);
+  width: 100%;
+  height: clamp(2.5rem, 8vw, 6rem);
+  fill: hsl(var(--foreground));
+}
+@keyframes q-intro-lift {
+  to {
+    transform: translateY(-125%);
+    visibility: hidden;
+  }
+}
+@keyframes q-intro-roll {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc((10 + var(--d)) * -1em));
+  }
+}
+@keyframes q-intro-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .q-intro {
+    display: none;
+  }
+}
